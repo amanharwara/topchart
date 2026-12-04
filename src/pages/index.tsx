@@ -25,6 +25,22 @@ const Home: NextPage = () => {
   }, [darkMode]);
 
   useEffect(() => {
+    try {
+      for (const key of [
+        "spotify-code-verifier",
+        "spotify-access-token",
+        "spotify-access-token-expires-at",
+        "spotify-refresh-token",
+        "spotify-user",
+      ]) {
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      // Browser settings can disable local storage.
+    }
+  }, []);
+
+  useEffect(() => {
     if (!CSS.supports("height: 100svh")) {
       if (visualViewport) {
         document.documentElement.style.setProperty(

@@ -22,7 +22,6 @@ import {
   memo,
   ReactNode,
   useCallback,
-  useEffect,
   useRef,
   useState,
 } from "react";
@@ -50,7 +49,6 @@ import { storeImageToDB } from "./stores/imageDB";
 import classNames from "./utils/classNames";
 import { mergeRefs } from "./utils/mergeRefs";
 import { useMediaQuery } from "./utils/useMediaQuery";
-import { handleSpotifyAuthorization } from "./stores/spotify";
 
 const ResponsiveContainer = ({
   children,
@@ -265,10 +263,6 @@ const HomePageContent = () => {
     },
     [moveMusicCollageItem, setMusicCollageItem]
   );
-
-  useEffect(() => {
-    handleSpotifyAuthorization().catch(console.error);
-  }, []);
 
   return (
     <>
