@@ -95,9 +95,9 @@ function Result({
     isLoading,
     data: image,
     error,
-  } = useQuery(
-    [item.id],
-    async () => {
+  } = useQuery({
+    queryKey: [item.id],
+    queryFn: async () => {
       if (!imageLink) throw new Error("No image link");
 
       const response = await fetch(imageLink);
@@ -111,11 +111,9 @@ function Result({
 
       return imageToStore;
     },
-    {
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  );
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
 
   useEffect(() => {
     if (error) {

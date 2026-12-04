@@ -289,9 +289,9 @@ export function useSpotifyTopItems(
   range: SpotifyTimeRange,
   limit = 10,
 ) {
-  return useQuery(
-    [type, range, limit],
-    async () => {
+  return useQuery({
+    queryKey: [type, range, limit],
+    queryFn: async () => {
       const accessToken = await getLatestSpotifyAccessToken();
 
       if (!accessToken) {
@@ -319,8 +319,6 @@ export function useSpotifyTopItems(
 
       return items;
     },
-    {
-      retry: 0,
-    },
-  );
+    retry: 0,
+  });
 }

@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { useShallow } from "zustand/react/shallow";
 import { nanoid } from "nanoid";
-import produce from "immer";
+import { produce } from "immer";
 import { z } from "zod";
 
 const MusicCollageSpacingParser = z.union([
@@ -422,19 +423,23 @@ export const useSelectedMusicCollageEditingTitleFor = (): [
   number,
   (itemIndex: number) => void,
 ] =>
-  useChartStore((s) => [
-    s.musicCollageEditingTitleFor,
-    s.setMusicCollageEditingTitleFor,
-  ]);
+  useChartStore(
+    useShallow((s) => [
+      s.musicCollageEditingTitleFor,
+      s.setMusicCollageEditingTitleFor,
+    ]),
+  );
 
 export const useSelectedMusicCollageAddingCoverTo = (): [
   number,
   (itemIndex: number) => void,
 ] =>
-  useChartStore((s) => [
-    s.musicCollageAddingCoverTo,
-    s.setMusicCollageAddingCoverTo,
-  ]);
+  useChartStore(
+    useShallow((s) => [
+      s.musicCollageAddingCoverTo,
+      s.setMusicCollageAddingCoverTo,
+    ]),
+  );
 
 export const useSetMusicCollageItem = () =>
   useChartStore((s) => s.setMusicCollageItem);
