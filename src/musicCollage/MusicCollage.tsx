@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import EditTitleModal from "./EditTitleModal";
 import { getImageFromDB } from "../stores/imageDB";
 import {
+  getMusicCollageBackgroundImageSource,
   isMusicCollageChart,
   MusicCollageItem,
   useIsDownloading,
@@ -24,6 +25,7 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS as CSSUtils } from "@dnd-kit/utilities";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 const CollageItem = ({
   item,
@@ -189,10 +191,42 @@ const CollageItem = ({
 
 const MusicCollage = () => {
   const selectedChart = useSelectedChart();
+  const collage = isMusicCollageChart(selectedChart)
+    ? selectedChart.options
+    : undefined;
+  const imageSource = collage && getMusicCollageBackgroundImageSource(collage);
+  const backgroundImageId =
+    collage?.backgroundType === "image" && imageSource === "upload"
+      ? collage.backgroundImageId
+      : undefined;
+  const backgroundUrl =
+    collage?.backgroundType === "image" && imageSource === "url"
+      ? collage.backgroundImage.trim()
+      : undefined;
+  const { data: loadedBackground } = useQuery({
+    queryKey: ["collage-background", backgroundImageId, backgroundUrl],
+    queryFn:
+      backgroundImageId || backgroundUrl
+        ? async () => {
+            const src = backgroundImageId
+              ? await getImageFromDB(backgroundImageId)
+              : backgroundUrl;
+            if (!src) return null;
 
-  if (!isMusicCollageChart(selectedChart)) return null;
+            const image = new Image();
+            image.src = src;
+            try {
+              await image.decode();
+              return image.src;
+            } catch {
+              return null;
+            }
+          }
+        : skipToken,
+    networkMode: "always",
+  });
 
-  const collage = selectedChart.options;
+  if (!selectedChart || !collage) return null;
 
   const gap = () => {
     switch (collage.gap) {
@@ -218,10 +252,13 @@ const MusicCollage = () => {
 
   const font = `font-${collage.fontStyle}`;
 
-  const currentBackground =
-    collage.backgroundType === "color"
-      ? collage.backgroundColor
-      : `url(${collage.backgroundImage})`;
+  const currentBackground = {
+    color: collage.backgroundColor,
+    image: loadedBackground
+      ? `url(${JSON.stringify(loadedBackground)})`
+      : "#000000",
+    transparent: undefined,
+  }[collage.backgroundType];
 
   const rows = collage.rows;
   const columns = collage.columns;

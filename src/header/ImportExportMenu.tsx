@@ -37,11 +37,15 @@ async function getImagesFromChart(chart: Chart, shouldCompressImages: boolean) {
       : chart.type === "tier-list"
         ? chart.options.tiers.flatMap((tier) => tier.items)
         : [];
-  await Promise.all(
-    items.map(async (item) => {
-      if (!item.image) return;
+  const imageIds = new Set(items.map((item) => item.image));
+  if (chart.type === "musicCollage" && chart.options.backgroundImageId) {
+    imageIds.add(chart.options.backgroundImageId);
+  }
 
-      const image = await getImageFromDB(item.image);
+  await Promise.all(
+    Array.from(imageIds, async (id) => {
+      if (!id) return;
+      const image = await getImageFromDB(id);
 
       if (!image) return;
 
@@ -50,11 +54,11 @@ async function getImagesFromChart(chart: Chart, shouldCompressImages: boolean) {
       if (shouldCompressImages && !isWebPImage) {
         const convertedBlob = await base64ToWebP(image);
         const dataURL = await blobToDataURL(convertedBlob);
-        images[item.image] = dataURL;
+        images[id] = dataURL;
         return;
       }
 
-      images[item.image] = image;
+      images[id] = image;
     }),
   );
   return images;
