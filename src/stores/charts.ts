@@ -94,11 +94,13 @@ const TierListParser = z.object({
 
 export type ChartType =
   | "musicCollage"
-  | "spotify-artists"
-  | "spotify-tracks"
   | "lastfm-top-5"
   | "lastfm-collage"
   | "tier-list";
+
+function isRetiredChartType(type: unknown) {
+  return type === "spotify-artists" || type === "spotify-tracks";
+}
 
 export const EnabledChartTypes: Partial<{ [key in ChartType]: string }> = {
   musicCollage: "Music Collage",
@@ -109,18 +111,10 @@ export const CommonChartOptionsParser = z.object({
   id: z.string(),
   title: z.string(),
 });
-export const DiscriminatedChartOptionsParser = z.discriminatedUnion("type", [
+const ChartOptionsParser = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("musicCollage"),
     options: MusicCollageParser,
-  }),
-  z.object({
-    type: z.literal("spotify-artists"),
-    options: z.object({}),
-  }),
-  z.object({
-    type: z.literal("spotify-tracks"),
-    options: z.object({}),
   }),
   z.object({
     type: z.literal("lastfm-top-5"),
@@ -135,11 +129,8 @@ export const DiscriminatedChartOptionsParser = z.discriminatedUnion("type", [
     options: TierListParser,
   }),
 ]);
-// const ChartParser = CommonChartOptionsParser.and(
-//   DiscriminatedChartOptionsParser
-// );
 export type Chart = z.infer<typeof CommonChartOptionsParser> &
-  z.infer<typeof DiscriminatedChartOptionsParser>;
+  z.infer<typeof ChartOptionsParser>;
 export type ChartWithoutId = Omit<Chart, "id">;
 
 const MaxNumberOfRows = 10;
@@ -168,6 +159,18 @@ const getMusicCollageDefaultOptions = (): MusicCollage => ({
   groupTitles: true,
   imageFit: "cover",
 });
+
+export const DiscriminatedChartOptionsParser = z.preprocess((chart) => {
+  if (
+    typeof chart === "object" &&
+    chart !== null &&
+    "type" in chart &&
+    isRetiredChartType(chart.type)
+  ) {
+    return { type: "musicCollage", options: getMusicCollageDefaultOptions() };
+  }
+  return chart;
+}, ChartOptionsParser);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const DefaultOptionsForChartType: Partial<{ [key in ChartType]: () => any }> = {
@@ -356,15 +359,19 @@ const useChartStore = create<ChartStore>()(
     }),
     {
       name: "charts",
-      version: 1,
+      version: 2,
       migrate: (persisted) => {
         const state = persisted as ChartStore;
-        // Older imports could contain a tier-list placeholder with empty options.
-        for (const chart of state.charts) {
+        state.charts = state.charts.map((chart) => {
+          if (isRetiredChartType(chart.type)) {
+            return getNewChartWithDefaults({ id: chart.id, title: chart.title });
+          }
+          // Older imports could contain a tier-list placeholder with empty options.
           if (chart.type === "tier-list" && !chart.options.tiers) {
             chart.options.tiers = defaultTiers();
           }
-        }
+          return chart;
+        });
         return state;
       },
       partialize: (state) =>

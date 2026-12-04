@@ -70,7 +70,7 @@ async function openEditor(t, chart, viewport = { width: 1440, height: 900 }) {
     localStorage.setItem(
       "charts",
       JSON.stringify({
-        version: 1,
+        version: 2,
         state: {
           selectedChartId: "test",
           charts: [{ ...chart, id: "test", title: "Keyboard test" }],
@@ -289,38 +289,6 @@ async function sidebarCover(page, tab) {
   await page.route(link, (route) =>
     route.fulfill({ contentType: "image/png", body: png }),
   );
-  if (tab === "Spotify") {
-    await page.evaluate(() => {
-      localStorage.setItem(
-        "spotify-user",
-        JSON.stringify({
-          id: "keyboard",
-          display_name: "Keyboard",
-          images: [],
-        }),
-      );
-      localStorage.setItem("spotify-access-token", "fixture");
-      localStorage.setItem(
-        "spotify-access-token-expires-at",
-        String(Date.now() + 600000),
-      );
-    });
-    await page.route("https://api.spotify.com/v1/me/top/artists?**", (route) =>
-      route.fulfill({
-        json: {
-          items: [
-            {
-              id: "fixture",
-              type: "artist",
-              name: "Artist",
-              images: [{ url: link }],
-            },
-          ],
-        },
-      }),
-    );
-    await page.reload();
-  }
   if (tab !== "Search") await button(page, tab).press("Enter");
   if (tab === "Search") {
     await page.route("**/api/search-lastfm", (route) =>
@@ -366,7 +334,7 @@ async function sidebarCover(page, tab) {
   };
 }
 
-for (const tab of ["Search", "Link", "Upload", "Spotify"]) {
+for (const tab of ["Search", "Link", "Upload"]) {
   for (const type of ["tier list", "collage"]) {
     test(`${tab} sidebar to ${type} – choose destination, cancel and drop`, async (t) => {
       const isTier = type === "tier list";

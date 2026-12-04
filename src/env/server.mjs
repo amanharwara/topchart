@@ -4,14 +4,15 @@
  * It has to be a `.mjs`-file to be imported there.
  */
 import { serverSchema } from "./schema.mjs";
-import { env as clientEnv, formatErrors } from "./client.mjs";
 
 const _serverEnv = serverSchema.safeParse(process.env);
 
 if (_serverEnv.success === false) {
   console.error(
     "❌ Invalid environment variables:\n",
-    ...formatErrors(_serverEnv.error)
+    ..._serverEnv.error.issues.map(({ path, message }) =>
+      `${path.join(".")}: ${message}\n`
+    )
   );
   throw new Error("Invalid environment variables");
 }
@@ -27,4 +28,4 @@ for (let key of Object.keys(_serverEnv.data)) {
   }
 }
 
-export const env = { ..._serverEnv.data, ...clientEnv };
+export const env = _serverEnv.data;
