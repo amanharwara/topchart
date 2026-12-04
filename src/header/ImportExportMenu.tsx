@@ -7,7 +7,6 @@ import {
   CommonChartOptionsParser,
   DiscriminatedChartOptionsParser,
   getSelectedChart,
-  isMusicCollageChart,
   setSelectedChartId,
   useChartsList,
   useSelectedChart,
@@ -32,28 +31,32 @@ import SuccessIcon from "../icons/SuccessIcon";
 
 async function getImagesFromChart(chart: Chart, shouldCompressImages: boolean) {
   const images: Record<string, string> = {};
-  if (isMusicCollageChart(chart)) {
-    await Promise.all(
-      chart.options.items.map(async (item) => {
-        if (!item.image) return;
+  const items =
+    chart.type === "musicCollage"
+      ? chart.options.items
+      : chart.type === "tier-list"
+        ? chart.options.tiers.flatMap((tier) => tier.items)
+        : [];
+  await Promise.all(
+    items.map(async (item) => {
+      if (!item.image) return;
 
-        const image = await getImageFromDB(item.image);
+      const image = await getImageFromDB(item.image);
 
-        if (!image) return;
+      if (!image) return;
 
-        const isWebPImage = image.indexOf("data:image/webp") === 0;
+      const isWebPImage = image.indexOf("data:image/webp") === 0;
 
-        if (shouldCompressImages && !isWebPImage) {
-          const convertedBlob = await base64ToWebP(image);
-          const dataURL = await blobToDataURL(convertedBlob);
-          images[item.image] = dataURL;
-          return;
-        }
+      if (shouldCompressImages && !isWebPImage) {
+        const convertedBlob = await base64ToWebP(image);
+        const dataURL = await blobToDataURL(convertedBlob);
+        images[item.image] = dataURL;
+        return;
+      }
 
-        images[item.image] = image;
-      }),
-    );
-  }
+      images[item.image] = image;
+    }),
+  );
   return images;
 }
 
@@ -154,7 +157,7 @@ async function importChartFromFile(file: File) {
   });
   try {
     const chart = parseChartFromText(await file.text());
-    const images = chart.images;
+    await importImagesToDB(chart.images);
     const chartId = addNewChart(chart);
     setSelectedChartId(chartId);
     toastQueue.close(toastId);
@@ -163,18 +166,6 @@ async function importChartFromFile(file: File) {
       description: `Chart "${chart.title}" imported successfully!`,
       type: "info",
     });
-    if (images && typeof images === "object") {
-      const toastId = toastQueue.add({
-        title: "Importing images...",
-        type: "loading",
-      });
-      await importImagesToDB(images);
-      toastQueue.close(toastId);
-      toastQueue.add({
-        title: "Imported all images from chart",
-        type: "info",
-      });
-    }
   } catch (e) {
     console.error(e);
     toastQueue.close(toastId);
@@ -395,8 +386,8 @@ function ImportMultipleChartsModal({
           throw new Error(
             `Trying to access chart at index ${index} which is not available`,
           );
-        addNewChart(chart, chart.id);
         await importImagesToDB(chart.images);
+        addNewChart(chart, chart.id);
         lastImportedChartId = chart.id;
       }
       if (lastImportedChartId) {

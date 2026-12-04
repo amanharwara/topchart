@@ -1,3 +1,4 @@
+import type { CoverPickerProps } from "./AddCoverArt";
 import IconButton from "../components/IconButton";
 import CloseIcon from "../icons/CloseIcon";
 import DownloadIcon from "../icons/DownloadIcon";
@@ -9,20 +10,13 @@ import { useQuery } from "@tanstack/react-query";
 import Input from "../components/Input";
 import { blobToDataURL } from "./blobToDataURL";
 import { fetchLinkBlobWithCorsBackup } from "./fetchLinkBlobWithCorsBackup";
-import {
-  useSetMusicCollageItem,
-  useSelectedMusicCollageAddingCoverTo,
-} from "../stores/charts";
 import Button from "../components/Button";
 import { useResultDrag } from "./useResultDrag";
 
-export const CoverArtLinkTab = ({ itemIndex }: { itemIndex: number }) => {
+export const CoverArtLinkTab = ({ onPick }: CoverPickerProps) => {
   const linkInputRef = useRef<HTMLInputElement>(null);
 
   const [link, setLink] = useState("");
-
-  const setMusicCollageItem = useSetMusicCollageItem();
-  const [, setAddingCoverTo] = useSelectedMusicCollageAddingCoverTo();
 
   const {
     isFetching,
@@ -54,10 +48,9 @@ export const CoverArtLinkTab = ({ itemIndex }: { itemIndex: number }) => {
 
   const linkInputId = "link-input-" + useId();
 
-  const isAddingToSpecificItem = itemIndex > -1;
-
   const dragAttributes = useResultDrag({
-    isDraggable: !!image && !isAddingToSpecificItem,
+    preview: { src: image?.content },
+    isDraggable: !!image && !onPick,
     title: image?.id,
     image: {
       id: image?.id,
@@ -119,20 +112,20 @@ export const CoverArtLinkTab = ({ itemIndex }: { itemIndex: number }) => {
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={image.content}
+              draggable={false}
               {...dragAttributes}
               className="h-36 w-36 rounded border-0"
             />
           )}
         </div>
-        {isAddingToSpecificItem && image && (
+        {onPick && image && (
           <Button
             className="mt-1 text-base"
             onClick={() => {
-              setMusicCollageItem(itemIndex, {
+              onPick({
                 title: image.id,
                 image: image.id,
               });
-              setAddingCoverTo(-1);
             }}
           >
             Add cover

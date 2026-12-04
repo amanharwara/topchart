@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import type { CoverPickerProps } from "./AddCoverArt";
 
 import classNames from "../utils/classNames";
 import ImageIcon from "../icons/ImageIcon";
@@ -12,10 +13,6 @@ import {
 import { getImageFromDB, Image, storeImageToDB } from "../stores/imageDB";
 import { blobToDataURL } from "./blobToDataURL";
 import Button from "../components/Button";
-import {
-  useSelectedMusicCollageAddingCoverTo,
-  useSetMusicCollageItem,
-} from "../stores/charts";
 import { useResultDrag } from "./useResultDrag";
 import CaretDownIcon from "../icons/CaretDownIcon";
 import { useQuery } from "@tanstack/react-query";
@@ -113,14 +110,11 @@ function selectFiles(): Promise<File[]> {
   });
 }
 
-export const CoverArtUploadTab = ({ itemIndex }: { itemIndex: number }) => {
+export const CoverArtUploadTab = ({ onPick }: CoverPickerProps) => {
   const dragCounterRef = useRef(0);
 
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [currentImage, setCurrentImage] = useState<Image>();
-
-  const setMusicCollageItem = useSetMusicCollageItem();
-  const [, setAddingCoverTo] = useSelectedMusicCollageAddingCoverTo();
 
   const preventDefaultOnDrag: DragEventHandler = (event) => {
     event.preventDefault();
@@ -196,10 +190,9 @@ export const CoverArtUploadTab = ({ itemIndex }: { itemIndex: number }) => {
     }
   };
 
-  const isAddingToSpecificItem = itemIndex > -1;
-
   const dragAttributes = useResultDrag({
-    isDraggable: !!currentImage && !isAddingToSpecificItem,
+    preview: { src: currentImage?.content },
+    isDraggable: !!currentImage && !onPick,
     title: currentImage?.id,
     image: {
       id: currentImage?.id,
@@ -238,26 +231,24 @@ export const CoverArtUploadTab = ({ itemIndex }: { itemIndex: number }) => {
       {currentImage && (
         <div className="flex flex-col items-center gap-2 px-2.5 pb-5">
           <div className="text-sm">
-            {!isAddingToSpecificItem
-              ? "Drag this to your desired cell:"
-              : "Preview:"}
+            {!onPick ? "Drag the cover onto your chart" : "Preview:"}
           </div>
           <div className="h-36 w-36 rounded border-0 bg-slate-600">
             <img
+              draggable={false}
               {...dragAttributes}
               className="h-36 w-36 rounded border-0"
               src={currentImage.content}
             />
           </div>
-          {isAddingToSpecificItem && (
+          {onPick && (
             <Button
               className="mt-1 text-base"
               onClick={() => {
-                setMusicCollageItem(itemIndex, {
+                onPick({
                   title: currentImage.id,
                   image: currentImage.id,
                 });
-                setAddingCoverTo(-1);
               }}
             >
               Add cover

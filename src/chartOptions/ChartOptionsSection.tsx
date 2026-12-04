@@ -12,11 +12,11 @@ import {
   useSelectedChart,
   setSelectedChartId,
   useSetSelectedChartTitle,
-  // EnabledChartTypes,
-  // useSetSelectedChartType,
+  EnabledChartTypes,
   ChartType,
   useSelectedChartType,
 } from "../stores/charts";
+import TierListOptions from "./TierListOptions";
 import MusicCollageOptions from "./MusicCollageOptions";
 import { Modal } from "../components/Modal";
 import Input from "../components/Input";
@@ -55,9 +55,10 @@ const NewChartModal = ({
             ref={focusInput}
           />
         </label>
-        {/* <label>
+        <div>
           <div className="text-sm font-bold mb-1">Chart type</div>
           <Select
+            aria-label="Chart type"
             value={chartType}
             setValue={(type) => setChartType(type as ChartType)}
             options={Object.entries(EnabledChartTypes).map(
@@ -67,7 +68,7 @@ const NewChartModal = ({
               })
             )}
           />
-        </label> */}
+        </div>
       </div>
       <div className="border-t border-gray-800 dark:border-slate-600 px-3 py-2 mt-0.5">
         <Button
@@ -147,7 +148,7 @@ const CurrentChartOption = () => {
               label="Delete chart"
               onClick={() => {
                 const shouldDeleteChart = confirm(
-                  `Do you want to delete chart "${selectedChart.title}"?`,
+                  `Do you want to delete chart "${selectedChart.title}"?`
                 );
 
                 if (shouldDeleteChart) {
@@ -201,44 +202,26 @@ const CurrentChartOption = () => {
   );
 };
 
-// const ChartTypeOption = () => {
-//   const chartType = useSelectedChartType();
-//   const setSelectedChartType = useSetSelectedChartType();
-
-//   return (
-//     <div className="flex flex-col gap-2.5">
-//       <div className="text-lg font-semibold">Chart type:</div>
-//       <div className="flex gap-3">
-//         <Select
-//           aria-label="Chart type"
-//           value={chartType}
-//           setValue={(type) => setSelectedChartType(type as ChartType)}
-//           options={Object.entries(EnabledChartTypes).map(([value, label]) => ({
-//             value,
-//             label,
-//           }))}
-//         />
-//       </div>
-//     </div>
-//   );
-// };
-
 const OptionsForCurrentType = () => {
   const chartType = useSelectedChartType();
 
   switch (chartType) {
     case "musicCollage":
       return <MusicCollageOptions />;
+    case "tier-list":
+      return <TierListOptions />;
     default:
       return null;
   }
 };
 
-const ChartOptionsSection = () => {
+const ChartOptionsSection = ({ inert }: { inert?: boolean }) => {
   return (
-    <section className="h-full flex flex-col flex-shrink-0 gap-6 overflow-y-auto border-r border-gray-800 dark:border-0 dark:md:bg-gray-800 dark:bg-slate-700 bg-slate-100 py-4 px-5 dark:text-white">
+    <section
+      inert={inert}
+      className="h-full flex flex-col flex-shrink-0 gap-6 overflow-y-auto border-r border-gray-800 dark:border-0 dark:md:bg-gray-800 dark:bg-slate-700 bg-slate-100 py-4 px-5 dark:text-white"
+    >
       <CurrentChartOption />
-      {/* <ChartTypeOption /> */}
       <OptionsForCurrentType />
     </section>
   );

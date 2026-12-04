@@ -11,11 +11,13 @@ type Tab = "Search" | "Link" | "Upload" | "Spotify";
 
 const TabButton = (props: {
   children: ReactNode;
+  label?: string;
   selected: boolean;
   onClick: () => void;
   className?: string;
 }) => (
   <button
+    aria-label={props.label}
     className={classNames(
       "flex-grow border-slate-600 py-2.5 text-sm uppercase hover:bg-slate-500",
       props.selected && "bg-slate-600 text-white font-semibold",
@@ -27,7 +29,11 @@ const TabButton = (props: {
   </button>
 );
 
-const AddCoverArt = ({ itemIndex = -1 }: { itemIndex?: number }) => {
+export type CoverPickerProps = {
+  onPick?: (cover: { title: string; image: string }) => void;
+};
+
+const AddCoverArt = ({ onPick }: CoverPickerProps) => {
   const [currentTab, setCurrentTab] = useState<Tab>("Search");
   const hasSpotifyLogin = !!getSpotifyUser();
 
@@ -54,6 +60,7 @@ const AddCoverArt = ({ itemIndex = -1 }: { itemIndex?: number }) => {
         </TabButton>
         {hasSpotifyLogin && (
           <TabButton
+            label="Spotify"
             className="flex-grow-0 px-3"
             onClick={() => setCurrentTab("Spotify")}
             selected={currentTab === "Spotify"}
@@ -63,13 +70,13 @@ const AddCoverArt = ({ itemIndex = -1 }: { itemIndex?: number }) => {
         )}
       </div>
       {currentTab === "Search" ? (
-        <CoverArtSearchTab itemIndex={itemIndex} />
+        <CoverArtSearchTab onPick={onPick} />
       ) : currentTab === "Link" ? (
-        <CoverArtLinkTab itemIndex={itemIndex} />
+        <CoverArtLinkTab onPick={onPick} />
       ) : currentTab === "Upload" ? (
-        <CoverArtUploadTab itemIndex={itemIndex} />
+        <CoverArtUploadTab onPick={onPick} />
       ) : currentTab === "Spotify" ? (
-        <CoverArtSpotifyTab itemIndex={itemIndex} />
+        <CoverArtSpotifyTab onPick={onPick} />
       ) : null}
     </div>
   );

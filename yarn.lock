@@ -2358,6 +2358,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"playwright-core@npm:^1.65.2":
+  version: 1.65.2
+  resolution: "playwright-core@npm:1.65.2"
+  bin:
+    playwright-core: cli.js
+  checksum: 10c0/046623f10fcc617d85c363e0d5279bac2dba6929fe168c9ef468ca9a19acded9bb9dcb3281750820446ca2c247d89bcb224e2e6fc522187079d177e0ecf94fef
+  languageName: node
+  linkType: hard
+
 "postcss-import@npm:^15.1.0":
   version: 15.1.0
   resolution: "postcss-import@npm:15.1.0"
@@ -2937,6 +2946,7 @@ __metadata:
     immer: "npm:^11.2.14"
     nanoid: "npm:^5.1.16"
     next: "npm:16.5.0"
+    playwright-core: "npm:^1.65.2"
     postcss: "npm:^8.5.34"
     prettier: "npm:^3.10.2"
     react: "npm:19.3.1"

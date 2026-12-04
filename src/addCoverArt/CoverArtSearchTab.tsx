@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import type { CoverPickerProps } from "./AddCoverArt";
 
 import IconButton from "../components/IconButton";
 import CloseIcon from "../icons/CloseIcon";
@@ -12,10 +13,6 @@ import { useQuery } from "@tanstack/react-query";
 import { blobToDataURL } from "./blobToDataURL";
 import { z } from "zod";
 import Input from "../components/Input";
-import {
-  useSelectedMusicCollageAddingCoverTo,
-  useSetMusicCollageItem,
-} from "../stores/charts";
 import classNames from "../utils/classNames";
 import { useResultDrag } from "./useResultDrag";
 import { recentsStore } from "../stores/recents";
@@ -45,15 +42,11 @@ const LastFmSearchResponse = z.object({
 const SearchResult = ({
   alt,
   link,
-  itemIndex,
+  onPick,
 }: {
   alt: string;
   link: string;
-  itemIndex: number;
-}) => {
-  const setMusicCollageItem = useSetMusicCollageItem();
-  const [, setAddingCoverTo] = useSelectedMusicCollageAddingCoverTo();
-
+} & CoverPickerProps) => {
   const {
     isFetching,
     data: image,
@@ -82,10 +75,8 @@ const SearchResult = ({
     }
   }, [error]);
 
-  const isAddingToSpecificItem = itemIndex > -1;
-
   const dragAttributes = useResultDrag({
-    isDraggable: !!image && !isAddingToSpecificItem,
+    isDraggable: !!image && !onPick,
     title: alt,
     image: {
       id: image?.id,
@@ -95,42 +86,42 @@ const SearchResult = ({
 
   if (error) return null;
 
+  const Result = onPick ? "button" : "div";
   return (
-    <div
+    <Result
       className={classNames(
         "flex items-center justify-center square-aspect-ratio rounded select-none bg-slate-600",
-        isAddingToSpecificItem && "cursor-pointer",
+        onPick && "cursor-pointer",
       )}
-      onClick={() => {
-        if (!isAddingToSpecificItem || !image) return;
+      onClick={async () => {
+        if (!onPick || !image) return;
 
-        storeImageToDB(image);
+        await storeImageToDB(image);
 
-        setMusicCollageItem(itemIndex, {
+        onPick({
           title: alt,
           image: image.id,
         });
-
-        setAddingCoverTo(-1);
       }}
     >
       {isFetching && !image && <Spinner className="w-7 h-7" />}
       {image && (
         <img
+          draggable={false}
           {...dragAttributes}
           alt={alt}
           src={image.content}
           className="rounded h-full w-full"
         />
       )}
-    </div>
+    </Result>
   );
 };
 
-export const CoverArtSearchTab = ({ itemIndex }: { itemIndex: number }) => {
+export const CoverArtSearchTab = ({ onPick }: CoverPickerProps) => {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState(() =>
-    itemIndex > -1 && recentsStore.getState().lastSearchQuery
+    onPick && recentsStore.getState().lastSearchQuery
       ? recentsStore.getState().lastSearchQuery
       : "",
   );
@@ -163,7 +154,7 @@ export const CoverArtSearchTab = ({ itemIndex }: { itemIndex: number }) => {
             image: album.image[3]?.["#text"],
           }));
 
-        if (itemIndex > -1) {
+        if (onPick) {
           recentsStore.setState({
             lastSearchQuery: searchQuery,
           });
@@ -293,7 +284,7 @@ export const CoverArtSearchTab = ({ itemIndex }: { itemIndex: number }) => {
                   alt={`${result.artist} - ${result.name}`}
                   link={image}
                   key={image}
-                  itemIndex={itemIndex}
+                  onPick={onPick}
                 />
               );
             })}

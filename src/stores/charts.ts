@@ -63,6 +63,35 @@ const MusicCollageParser = z.object({
 });
 export type MusicCollage = z.infer<typeof MusicCollageParser>;
 
+const TierRowParser = z.object({
+  id: z.string(),
+  label: z.string(),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  items: z.array(MusicCollageItemParser),
+});
+export type TierRow = z.infer<typeof TierRowParser>;
+
+const defaultTiers = (): TierRow[] =>
+  (
+    [
+      ["S", "#ff7f7f"],
+      ["A", "#ffbf7f"],
+      ["B", "#ffdf7f"],
+      ["C", "#ffff7f"],
+      ["D", "#bfff7f"],
+    ] as const
+  ).map(([label, color]) => ({
+    id: nanoid(),
+    label,
+    color,
+    items: [],
+  }));
+
+const TierListParser = z.object({
+  tiers: z.array(TierRowParser).min(1).default(defaultTiers),
+  wrapRows: z.boolean().default(true),
+});
+
 export type ChartType =
   | "musicCollage"
   | "spotify-artists"
@@ -73,8 +102,7 @@ export type ChartType =
 
 export const EnabledChartTypes: Partial<{ [key in ChartType]: string }> = {
   musicCollage: "Music Collage",
-  "spotify-artists": "Spotify: Top Artists",
-  "spotify-tracks": "Spotify: Top Tracks",
+  "tier-list": "Tier list",
 };
 
 export const CommonChartOptionsParser = z.object({
@@ -104,7 +132,7 @@ export const DiscriminatedChartOptionsParser = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("tier-list"),
-    options: z.object({}),
+    options: TierListParser,
   }),
 ]);
 // const ChartParser = CommonChartOptionsParser.and(
@@ -144,6 +172,7 @@ const getMusicCollageDefaultOptions = (): MusicCollage => ({
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const DefaultOptionsForChartType: Partial<{ [key in ChartType]: () => any }> = {
   musicCollage: getMusicCollageDefaultOptions,
+  "tier-list": () => TierListParser.parse({}),
 };
 
 const getNewChartWithDefaults = ({
@@ -327,6 +356,17 @@ const useChartStore = create<ChartStore>()(
     }),
     {
       name: "charts",
+      version: 1,
+      migrate: (persisted) => {
+        const state = persisted as ChartStore;
+        // Older imports could contain a tier-list placeholder with empty options.
+        for (const chart of state.charts) {
+          if (chart.type === "tier-list" && !chart.options.tiers) {
+            chart.options.tiers = defaultTiers();
+          }
+        }
+        return state;
+      },
       partialize: (state) =>
         Object.fromEntries(
           Object.entries(state).filter(
@@ -493,4 +533,59 @@ export function setSelectedMusicCollageProperty<
       selectedChart.options[prop] = value;
     }),
   );
+}
+
+export function updateTierListOptions(
+  chartId: string,
+  update: (options: z.infer<typeof TierListParser>) => void,
+) {
+  useChartStore.setState(
+    produce((state: ChartStore) => {
+      const chart = state.charts.find((chart) => chart.id === chartId);
+      if (chart?.type === "tier-list") update(chart.options);
+    }),
+  );
+}
+
+export function updateTiers(
+  chartId: string,
+  update: (tiers: TierRow[]) => void,
+) {
+  updateTierListOptions(chartId, (options) => update(options.tiers));
+}
+
+export function addTierCover(
+  chartId: string,
+  tierId: string,
+  cover: Pick<MusicCollageItem, "title" | "image">,
+  beforeItemId?: string,
+) {
+  updateTiers(chartId, (tiers) => {
+    const tier = tiers.find((tier) => tier.id === tierId);
+    if (!tier) return;
+    const index = tier.items.findIndex((item) => item.id === beforeItemId);
+    tier.items.splice(index < 0 ? tier.items.length : index, 0, {
+      id: nanoid(),
+      ...cover,
+    });
+  });
+}
+
+export function moveTierCover(
+  chartId: string,
+  itemId: string,
+  tierId: string,
+  overItemId?: string,
+) {
+  updateTiers(chartId, (tiers) => {
+    const source = tiers.find((tier) =>
+      tier.items.some((item) => item.id === itemId),
+    );
+    const target = tiers.find((tier) => tier.id === tierId);
+    if (!source || !target || itemId === overItemId) return;
+    const index = target.items.findIndex((item) => item.id === overItemId);
+    const sourceIndex = source.items.findIndex((item) => item.id === itemId);
+    const [item] = source.items.splice(sourceIndex, 1);
+    target.items.splice(index < 0 ? target.items.length : index, 0, item!);
+  });
 }
