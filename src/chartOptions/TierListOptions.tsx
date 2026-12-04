@@ -1,5 +1,6 @@
 import { nanoid } from "nanoid";
 import Button from "../components/Button";
+import ColorPickerButton from "../components/ColorPickerButton";
 import IconButton from "../components/IconButton";
 import Input from "../components/Input";
 import { Toggle } from "../components/Toggle";
@@ -43,14 +44,11 @@ export default function TierListOptions() {
       </Toggle>
       {tiers.map((tier, index) => (
         <div key={tier.id} className="flex items-center gap-2">
-          <input
-            type="color"
-            aria-label={`Tier ${index + 1} color`}
+          <ColorPickerButton
+            label={`Pick tier ${index + 1} color`}
             value={tier.color}
-            className="h-9 w-9 shrink-0 cursor-pointer rounded border border-slate-600 bg-transparent p-1"
-            onChange={(event) =>
-              editTier(tier.id, { color: event.currentTarget.value })
-            }
+            onChange={(color) => editTier(tier.id, { color })}
+            showSwatch
           />
           <Input
             aria-label={`Tier ${index + 1} name`}

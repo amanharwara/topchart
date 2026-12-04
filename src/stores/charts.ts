@@ -76,7 +76,12 @@ export function getMusicCollageBackgroundImageSource(collage: MusicCollage) {
 const TierRowParser = z.object({
   id: z.string(),
   label: z.string(),
-  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  color: z.union([
+    z.string().regex(/^#[0-9a-f]{6}$/i),
+    z
+      .string()
+      .regex(/^hsl\(\d+(?:\.\d+)?,\s*\d+(?:\.\d+)?%,\s*\d+(?:\.\d+)?%\)$/),
+  ]),
   items: z.array(MusicCollageItemParser),
 });
 export type TierRow = z.infer<typeof TierRowParser>;

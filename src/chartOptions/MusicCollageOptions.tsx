@@ -272,6 +272,7 @@ function BackgroundOption() {
             }}
           />
           <ColorPickerButton
+            label="Pick background color"
             value={backgroundColor}
             onChange={(value) => {
               setSelectedMusicCollageProperty("backgroundColor", value);
@@ -400,6 +401,7 @@ function ForegroundColorOption() {
       <div className="text-lg font-semibold">Text color</div>
       <div className="flex flex-grow gap-1.5">
         <Input
+          aria-label="Text color"
           className="min-w-0"
           placeholder="Enter color..."
           value={foregroundColor}
@@ -411,6 +413,7 @@ function ForegroundColorOption() {
           }}
         />
         <ColorPickerButton
+          label="Pick text color"
           value={foregroundColor}
           onChange={(value) => {
             setSelectedMusicCollageProperty("foregroundColor", value);
