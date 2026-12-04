@@ -128,7 +128,7 @@ function parseChartFromText(text: string): ParsedChart {
     .and(DiscriminatedChartOptionsParser)
     .and(
       z.object({
-        images: z.record(z.string()),
+        images: z.record(z.string(), z.string()),
       }),
     )
     .parse(json);

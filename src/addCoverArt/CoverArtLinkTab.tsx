@@ -29,9 +29,9 @@ export const CoverArtLinkTab = ({ itemIndex }: { itemIndex: number }) => {
     data: image,
     error,
     refetch,
-  } = useQuery(
-    [link],
-    async () => {
+  } = useQuery({
+    queryKey: [link],
+    queryFn: async () => {
       const imageBlob = await fetchLinkBlobWithCorsBackup(link);
       const content = await blobToDataURL(imageBlob);
 
@@ -43,11 +43,9 @@ export const CoverArtLinkTab = ({ itemIndex }: { itemIndex: number }) => {
       await storeImageToDB(imageToStore);
       return imageToStore;
     },
-    {
-      enabled: false,
-      retry: 0,
-    },
-  );
+    enabled: false,
+    retry: 0,
+  });
 
   const reset = () => {
     setLink("");

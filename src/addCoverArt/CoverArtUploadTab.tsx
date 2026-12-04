@@ -37,19 +37,18 @@ const RecentlyUploadedImage = ({
   setCurrentImage: Dispatch<SetStateAction<Image | undefined>>;
   toggleDisclosure: () => void;
 }) => {
-  const { data: image, isFetching } = useQuery(
-    [id],
-    async () => {
+  const { data: image, isFetching } = useQuery({
+    queryKey: [id],
+    queryFn: async () => {
       try {
-        return await getImageFromDB(id);
+        return (await getImageFromDB(id)) ?? null;
       } catch (error) {
         console.error(error);
+        return null;
       }
     },
-    {
-      networkMode: "always",
-    },
-  );
+    networkMode: "always",
+  });
 
   if (!isFetching && !image) return null;
 

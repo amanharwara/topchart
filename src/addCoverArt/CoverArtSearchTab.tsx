@@ -58,9 +58,9 @@ const SearchResult = ({
     isFetching,
     data: image,
     error,
-  } = useQuery(
-    [link],
-    async () => {
+  } = useQuery({
+    queryKey: [link],
+    queryFn: async () => {
       const response = await fetch(link);
       const imageBlob = await response.blob();
       const content = await blobToDataURL(imageBlob);
@@ -72,11 +72,9 @@ const SearchResult = ({
 
       return imageToStore;
     },
-    {
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  );
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
 
   useEffect(() => {
     if (error) {
@@ -142,9 +140,9 @@ export const CoverArtSearchTab = ({ itemIndex }: { itemIndex: number }) => {
     data: results,
     error,
     refetch,
-  } = useQuery(
-    [searchQuery],
-    async () => {
+  } = useQuery({
+    queryKey: [searchQuery],
+    queryFn: async () => {
       try {
         const response = await fetch("/api/search-lastfm", {
           method: "POST",
@@ -183,11 +181,9 @@ export const CoverArtSearchTab = ({ itemIndex }: { itemIndex: number }) => {
         }
       }
     },
-    {
-      enabled: false,
-      retry: 0,
-    },
-  );
+    enabled: false,
+    retry: 0,
+  });
 
   return (
     <div className="flex min-h-0 flex-grow flex-col">

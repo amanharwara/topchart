@@ -1,4 +1,4 @@
-import produce from "immer";
+import { produce } from "immer";
 import { createStore } from "zustand";
 import { persist } from "zustand/middleware";
 
