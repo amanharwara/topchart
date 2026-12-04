@@ -45,6 +45,9 @@ const CollageItem = ({
   const isDownloading = useIsDownloading();
   const itemRef = useRef<HTMLDivElement>(null);
 
+  const columns = chart?.type === "musicCollage" ? chart.options.columns : 1;
+  const position = `row ${Math.floor(index / columns) + 1}, column ${(index % columns) + 1}`;
+
   const {
     isDragging,
     isOver,
@@ -56,6 +59,16 @@ const CollageItem = ({
     transition,
   } = useSortable({
     id: item.id,
+    data: {
+      title: item.title,
+      position,
+      preview: {
+        src: imageContent,
+        backgroundColor: "white",
+        objectFit:
+          chart?.type === "musicCollage" ? chart.options.imageFit : undefined,
+      },
+    },
   });
   const dragStyle = {
     transform: CSSUtils.Transform.toString(transform),
@@ -116,18 +129,21 @@ const CollageItem = ({
       <div
         className={classNames(
           "relative h-40 w-40 select-none bg-white",
-          isDragging && "ring-2 ring-blue-700",
+          isOver && "ring-2 ring-blue-700",
+          isDragging && "opacity-40",
         )}
         ref={setNodeRef}
         style={dragStyle}
         {...attributes}
         {...listeners}
+        aria-label={`${item.title || "Empty cell"}, ${position}`}
       >
         {imageContent && (
           <>
             <div className="absolute top-0 left-0 h-full w-full z-[1]" />
             <img
               src={imageContent}
+              draggable={false}
               className="h-full w-full select-none"
               style={{
                 objectFit: imageFit ?? "cover",
@@ -225,6 +241,7 @@ const MusicCollage = () => {
     <SortableContext items={visibleItems} strategy={rectSortingStrategy}>
       <div
         id="music-collage"
+        data-chart-preview
         className={classNames(
           "flex flex-col w-max select-none",
           padding(),

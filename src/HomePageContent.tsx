@@ -3,11 +3,21 @@ import {
   useSensor,
   MouseSensor,
   TouchSensor,
-  KeyboardSensor,
+  KeyboardCoordinateGetter,
   DndContext,
   DragEndEvent,
+  Over,
+  CollisionDetection,
+  pointerWithin,
+  rectIntersection,
 } from "@dnd-kit/core";
-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import ChartDragOverlay from "./drag/ChartDragOverlay";
+import { ChartKeyboardSensor } from "./drag/ChartKeyboardSensor";
+import { chartAnnouncements } from "./drag/announcements";
+import {
+  KeyboardDestination,
+  nextKeyboardDestination,
+} from "./drag/keyboardDestination";
 import {
   memo,
   ReactNode,
@@ -24,9 +34,13 @@ import Header from "./header/Header";
 import ImageIcon from "./icons/ImageIcon";
 import SettingsIcon from "./icons/SettingsIcon";
 import MusicCollage from "./musicCollage/MusicCollage";
+import TierList from "./tierList/TierList";
 import SettingsModal from "./settings/SettingsModal";
 import {
+  addTierCover,
+  moveTierCover,
   getSelectedChart,
+  useSelectedChart,
   isMusicCollageChart,
   useIsDownloading,
   useMoveMusicCollageItem,
@@ -38,12 +52,16 @@ import { mergeRefs } from "./utils/mergeRefs";
 import { useMediaQuery } from "./utils/useMediaQuery";
 import { handleSpotifyAuthorization } from "./stores/spotify";
 
-const ResponsiveContainer = ({ children }: { children: ReactNode }) => {
+const ResponsiveContainer = ({
+  children,
+}: {
+  children: (mobileTab: "chart" | "options" | null) => ReactNode;
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [activeTab, setActiveTab] = useState<"chart" | "options">("chart");
 
-  const isMobileScreen = useMediaQuery("(max-width: 768px)");
+  const isMobileScreen = useMediaQuery("(width < 768px)");
 
   const fixContainerScroll = useCallback(
     (node: HTMLDivElement | null) => {
@@ -70,7 +88,7 @@ const ResponsiveContainer = ({ children }: { children: ReactNode }) => {
           "translate-x-full md:translate-x-0"
         )}
       >
-        {children}
+        {children(isMobileScreen ? activeTab : null)}
       </div>
       <section
         className="md:hidden flex w-full border-t-2 dark:border-slate-800 dark:bg-slate-800 dark:text-white bg-white border-gray-800 divide-x divide-gray-800 dark:divide-slate-800"
@@ -107,9 +125,69 @@ const ResponsiveContainer = ({ children }: { children: ReactNode }) => {
   );
 };
 
+const tierCollisionDetection: CollisionDetection = (args) => {
+  const hits = pointerWithin(args);
+  // A cover is nested inside its row. Prefer the cover for precise insertion.
+  const coverHits = hits.filter(
+    (hit) => hit.data?.droppableContainer.data.current?.itemId
+  );
+  return coverHits.length ? coverHits : hits;
+};
+
 const HomePageContent = () => {
+  const chart = useSelectedChart();
   const setMusicCollageItem = useSetMusicCollageItem();
   const isDownloading = useIsDownloading();
+
+  const keyboardTarget = useRef<
+    (KeyboardDestination & Pick<Over, "data">) | null
+  >(null);
+  const resetKeyboardTarget = () => {
+    keyboardTarget.current = null;
+  };
+
+  const keyboardCoordinates: KeyboardCoordinateGetter = (
+    event,
+    { active, context }
+  ) => {
+    if (
+      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.code)
+    )
+      return;
+    event.preventDefault();
+    const target = nextKeyboardDestination(
+      getSelectedChart(),
+      String(active),
+      keyboardTarget.current,
+      event.code
+    );
+    if (!target || target === keyboardTarget.current) return;
+    const container = context.droppableContainers.get(target.id);
+    const node = container?.node.current;
+    const rect = context.droppableRects.get(target.id);
+    if (!node || !rect) return;
+    keyboardTarget.current = { ...target, data: container.data };
+
+    const endSlot = node.querySelector<HTMLElement>("[data-tier-end]");
+    (endSlot ?? node).scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+      behavior: "instant",
+    });
+    const { left, top } = endSlot?.getBoundingClientRect() ?? rect;
+    return { x: left, y: top };
+  };
+
+  const detectCollision: CollisionDetection = (args) => {
+    if (args.pointerCoordinates) {
+      return chart?.type === "tier-list"
+        ? tierCollisionDetection(args)
+        : rectIntersection(args);
+    }
+    // A keyboard destination is explicit. Geometry is only used to draw the drag.
+    const id = keyboardTarget.current?.id ?? args.active.id;
+    return args.droppableRects.has(id) ? [{ id }] : [];
+  };
 
   const dndSensors = useSensors(
     useSensor(MouseSensor),
@@ -119,47 +197,70 @@ const HomePageContent = () => {
         tolerance: 5,
       },
     }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
+    useSensor(ChartKeyboardSensor, {
+      coordinateGetter: keyboardCoordinates,
     })
   );
 
   const moveMusicCollageItem = useMoveMusicCollageItem();
 
   const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const { active, over } = event;
+    async (event: DragEndEvent) => {
+      const { active } = event;
+      // A drop can arrive before dnd-kit publishes the last arrow's collision.
+      const over =
+        event.activatorEvent instanceof KeyboardEvent
+          ? keyboardTarget.current
+          : event.over;
+      keyboardTarget.current = null;
 
       const selectedChart = getSelectedChart();
 
       if (!active.id || !over?.id) return;
       if (active.id === over.id) return;
-      if (!isMusicCollageChart(selectedChart)) return;
-
-      const items = selectedChart.options.items;
-      const overIndex = items.findIndex((item) => item.id === over.id);
-
-      if (
-        typeof active.id === "string" &&
-        active.id.startsWith("cover-art-result")
-      ) {
+      const tierId = over.data.current?.tierId;
+      const overItemId = over.data.current?.itemId;
+      if (active.data.current?.kind === "cover-result") {
         const data = active.data.current;
-        if (!data || !data.image || !data.image.id || !data.title) return;
-        if (overIndex === -1) return;
+        if (!data?.image?.id || !data.title) return;
         if (data.image.content) {
-          storeImageToDB({
+          await storeImageToDB({
             id: data.image.id,
             content: data.image.content,
           });
         }
-        setMusicCollageItem(overIndex, {
-          title: data.title,
-          image: data.image.id,
-        });
+        const cover = { title: data.title, image: data.image.id };
+        if (selectedChart.type === "tier-list" && tierId) {
+          addTierCover(selectedChart.id, tierId, cover, overItemId);
+        } else if (
+          isMusicCollageChart(selectedChart) &&
+          getSelectedChart().id === selectedChart.id
+        ) {
+          const overIndex = selectedChart.options.items.findIndex(
+            (item) => item.id === over.id
+          );
+          if (overIndex >= 0) setMusicCollageItem(overIndex, cover);
+        }
         return;
       }
-
+      if (
+        selectedChart.type === "tier-list" &&
+        tierId &&
+        active.data.current?.itemId
+      ) {
+        moveTierCover(
+          selectedChart.id,
+          active.data.current.itemId,
+          tierId,
+          overItemId
+        );
+        return;
+      }
+      if (!isMusicCollageChart(selectedChart)) return;
+      const items = selectedChart.options.items;
       const activeIndex = items.findIndex((item) => item.id === active.id);
+      const overIndex = items.findIndex((item) => item.id === over.id);
+      if (activeIndex < 0 || overIndex < 0) return;
       moveMusicCollageItem(activeIndex, overIndex);
     },
     [moveMusicCollageItem, setMusicCollageItem]
@@ -172,27 +273,53 @@ const HomePageContent = () => {
   return (
     <>
       <Header />
-      <DndContext sensors={dndSensors} onDragEnd={handleDragEnd}>
+      <DndContext
+        sensors={dndSensors}
+        onDragEnd={handleDragEnd}
+        onDragStart={resetKeyboardTarget}
+        onDragCancel={resetKeyboardTarget}
+        collisionDetection={detectCollision}
+        accessibility={{
+          announcements: chartAnnouncements,
+          screenReaderInstructions: {
+            draggable: `Press Space or Enter to pick up a cover. ${
+              chart?.type === "tier-list"
+                ? "Use Left and Right for positions, and Up and Down for tiers."
+                : "Use the arrow keys to choose a chart cell."
+            } Press Space, Enter, or Tab to drop, or Escape to cancel.`,
+          },
+        }}
+      >
         <ResponsiveContainer>
-          <ChartOptionsSection />
-          <main
-            className={classNames(
-              "w-screen h-full flex-shrink-0 md:w-auto p-4",
-              isDownloading ? "relative overflow-hidden" : "overflow-auto"
-            )}
-          >
-            {isDownloading && (
-              <div className="flex items-center justify-center gap-4 w-full h-full absolute top-0 left-0 z-50 dark:bg-slate-800/95 dark:text-white font-bold text-lg">
-                <Spinner className="w-10 h-10" width={2} />
-                Preparing download...
-              </div>
-            )}
-            <MusicCollage />
-          </main>
-          <section className="hidden md:flex min-h-0 flex-col border-l border-gray-800 dark:border-0 dark:bg-gray-800 bg-slate-100">
-            <AddCoverArt />
-          </section>
+          {(mobileTab) => (
+            <>
+              <ChartOptionsSection inert={mobileTab === "chart"} />
+              <main
+                inert={mobileTab === "options"}
+                className={classNames(
+                  "w-screen h-full flex-shrink-0 md:w-auto p-4",
+                  isDownloading ? "relative overflow-hidden" : "overflow-auto"
+                )}
+              >
+                {isDownloading && (
+                  <div className="flex items-center justify-center gap-4 w-full h-full absolute top-0 left-0 z-50 dark:bg-slate-800/95 dark:text-white font-bold text-lg">
+                    <Spinner className="w-10 h-10" width={2} />
+                    Preparing download...
+                  </div>
+                )}
+                {chart?.type === "tier-list" ? (
+                  <TierList key={chart.id} chart={chart} />
+                ) : (
+                  <MusicCollage />
+                )}
+              </main>
+              <section className="hidden md:flex min-h-0 flex-col border-l border-gray-800 dark:border-0 dark:bg-gray-800 bg-slate-100">
+                <AddCoverArt />
+              </section>
+            </>
+          )}
         </ResponsiveContainer>
+        <ChartDragOverlay />
       </DndContext>
       <SettingsModal />
       <ToastRegion />

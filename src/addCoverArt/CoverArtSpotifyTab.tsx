@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CoverPickerProps } from "./AddCoverArt";
+import { useEffect, useState } from "react";
 import { RadioButtonGroup } from "../components/RadioButtonGroup";
 import { Select } from "../components/Select";
 import Spinner from "../components/Spinner";
@@ -19,14 +20,12 @@ import classNames from "../utils/classNames";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { blobToDataURL } from "./blobToDataURL";
 import { storeImageToDB, type Image } from "../stores/imageDB";
-import { useDraggable } from "@dnd-kit/core";
-import { CSS as CSSUtils } from "@dnd-kit/utilities";
 import {
   useSetMusicCollageItem,
   useSelectedMusicCollageAddingCoverTo,
   useSelectedChart,
 } from "../stores/charts";
-import { mergeRefs } from "../utils/mergeRefs";
+import { useResultDrag } from "./useResultDrag";
 
 const TopTypeOptions = [
   {
@@ -80,14 +79,10 @@ function getResultTitle(item: SpotifyArtist | SpotifyTrack) {
 
 function Result({
   item,
-  indexOfChartItem,
+  onPick,
 }: {
   item: SpotifyArtist | SpotifyTrack;
-  indexOfChartItem: number;
-}) {
-  const setMusicCollageItem = useSetMusicCollageItem();
-  const [, setAddingCoverTo] = useSelectedMusicCollageAddingCoverTo();
-
+} & CoverPickerProps) {
   const imageLink = getResultImageLink(item);
   const artist = getResultArtist(item);
 
@@ -122,99 +117,63 @@ function Result({
   }, [error]);
 
   const title = getResultTitle(item);
-  const isAddingToSpecificItem = indexOfChartItem > -1;
-  const isDraggable = !isAddingToSpecificItem && !!image;
-  const { isDragging, attributes, listeners, transform, setNodeRef } =
-    useDraggable({
-      id: `cover-art-result-${item.id}`,
-      data: {
-        title,
-        image,
-      },
-    });
-  const dragImageStyle = {
-    transform: CSSUtils.Transform.toString(transform),
-  };
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const draggableRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    if (!containerRef.current || !draggableRef.current) return;
-
-    if (isDragging) {
-      const draggableRect = draggableRef.current.getBoundingClientRect();
-      containerRef.current.style.height = `${draggableRect.height}px`;
-    } else {
-      containerRef.current.style.height = "";
-    }
-  }, [isDragging]);
-
-  const dragAttributes = isDraggable
-    ? {
-        // eslint-disable-next-line react-hooks/refs
-        ref: mergeRefs([setNodeRef, draggableRef]),
-        style: dragImageStyle,
-        ...attributes,
-        ...listeners,
-      }
-    : {};
+  const dragAttributes = useResultDrag({
+    isDraggable: !onPick && !!image,
+    title,
+    image: { id: image?.id, content: image?.content },
+    preview: { src: image?.content, showTitle: true },
+  });
 
   if (error) return null;
 
   return (
-    <div ref={containerRef}>
-      <div
-        className={classNames(
-          "flex items-center p-2 gap-4 select-none hover:cursor-grab hover:bg-slate-200 hover:dark:bg-slate-700 rounded",
-          isAddingToSpecificItem && "hover:cursor-pointer",
-          isLoading && "justify-center cursor-wait",
-          isDragging && "cursor-grabbing fixed [&>*:not(img)]:hidden",
-        )}
-        onClick={() => {
-          if (!isAddingToSpecificItem || !image) return;
-          storeImageToDB(image);
-          setMusicCollageItem(indexOfChartItem, {
-            title,
-            image: image.id,
-          });
-          setAddingCoverTo(-1);
-        }}
-        {...dragAttributes}
-      >
-        {isLoading ? (
-          <div className="flex items-center justify-center w-20 h-20">
-            <Spinner className="w-10 h-10" width={2} />
-          </div>
-        ) : (
-          <>
-            {!isAddingToSpecificItem && (
-              <DragIcon className="w-5 h-5 flex-shrink-0" />
-            )}
-            <img
-              className="w-20 h-20 bg-slate-400"
-              src={image?.content}
-              alt={item.name}
-            />
-            <div className="flex flex-col">
-              <div
-                className="text-lg font-semibold line-clamp-2"
-                title={item.name}
-              >
-                {item.name}
-              </div>
-              {item.type === "track" && (
-                <div className="text-xs dark:text-slate-300">{artist}</div>
-              )}
+    <div
+      className={classNames(
+        "flex items-center p-2 gap-4 select-none hover:cursor-grab hover:bg-slate-200 hover:dark:bg-slate-700 rounded",
+        onPick && "hover:cursor-pointer",
+        isLoading && "justify-center cursor-wait",
+      )}
+      onClick={async () => {
+        if (!onPick || !image) return;
+        await storeImageToDB(image);
+        onPick({
+          title,
+          image: image.id,
+        });
+      }}
+      {...dragAttributes}
+    >
+      {isLoading ? (
+        <div className="flex items-center justify-center w-20 h-20">
+          <Spinner className="w-10 h-10" width={2} />
+        </div>
+      ) : (
+        <>
+          {!onPick && <DragIcon className="w-5 h-5 flex-shrink-0" />}
+          <img
+            className="w-20 h-20 bg-slate-400"
+            src={image?.content}
+            draggable={false}
+            alt={item.name}
+          />
+          <div className="flex flex-col">
+            <div
+              className="text-lg font-semibold line-clamp-2"
+              title={item.name}
+            >
+              {item.name}
             </div>
-          </>
-        )}
-      </div>
+            {item.type === "track" && (
+              <div className="text-xs dark:text-slate-300">{artist}</div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-export function CoverArtSpotifyTab({ itemIndex }: { itemIndex: number }) {
+export function CoverArtSpotifyTab({ onPick }: CoverPickerProps) {
   const queryClient = useQueryClient();
 
   const selectedChart = useSelectedChart();
@@ -272,54 +231,56 @@ export function CoverArtSpotifyTab({ itemIndex }: { itemIndex: number }) {
       {data && (
         <div className="flex flex-col gap-1">
           {data.map((item) => (
-            <Result key={item.id} item={item} indexOfChartItem={itemIndex} />
+            <Result key={item.id} item={item} onPick={onPick} />
           ))}
         </div>
       )}
-      <div className="py-2">
-        <Button
-          className="mx-auto"
-          onClick={async () => {
-            if (!data || !data.length) return;
+      {selectedChart?.type === "musicCollage" && (
+        <div className="py-2">
+          <Button
+            className="mx-auto"
+            onClick={async () => {
+              if (!data || !data.length) return;
 
-            await Promise.all(
-              data.map(async (item, index) => {
-                const imageLink = getResultImageLink(item);
-                if (!imageLink) return;
+              await Promise.all(
+                data.map(async (item, index) => {
+                  const imageLink = getResultImageLink(item);
+                  if (!imageLink) return;
 
-                const image = await queryClient.fetchQuery({
-                  queryKey: [item.id],
-                  queryFn: async () => {
-                    const response = await fetch(imageLink);
-                    const imageBlob = await response.blob();
-                    const content = await blobToDataURL(imageBlob);
+                  const image = await queryClient.fetchQuery({
+                    queryKey: [item.id],
+                    queryFn: async () => {
+                      const response = await fetch(imageLink);
+                      const imageBlob = await response.blob();
+                      const content = await blobToDataURL(imageBlob);
 
-                    const imageToStore: Image = {
-                      id: imageLink,
-                      content,
-                    };
+                      const imageToStore: Image = {
+                        id: imageLink,
+                        content,
+                      };
 
-                    return imageToStore;
-                  },
-                });
+                      return imageToStore;
+                    },
+                  });
 
-                storeImageToDB(image);
+                  await storeImageToDB(image);
 
-                const title = getResultTitle(item);
+                  const title = getResultTitle(item);
 
-                setMusicCollageItem(index, {
-                  title,
-                  image: image.id,
-                });
-              }),
-            );
+                  setMusicCollageItem(index, {
+                    title,
+                    image: image.id,
+                  });
+                }),
+              );
 
-            setAddingCoverTo(-1);
-          }}
-        >
-          Add all to chart
-        </Button>
-      </div>
+              setAddingCoverTo(-1);
+            }}
+          >
+            Add all to chart
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

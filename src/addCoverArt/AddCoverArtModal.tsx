@@ -1,6 +1,7 @@
 import { Modal } from "../components/Modal";
 import {
   getMusicCollageItem,
+  useSetMusicCollageItem,
   useSelectedMusicCollageAddingCoverTo,
 } from "../stores/charts";
 import AddCoverArt from "./AddCoverArt";
@@ -8,6 +9,7 @@ import AddCoverArt from "./AddCoverArt";
 const AddCoverArtModal = () => {
   const [addingCoverTo, setAddingCoverTo] =
     useSelectedMusicCollageAddingCoverTo();
+  const setMusicCollageItem = useSetMusicCollageItem();
   const itemToAddCoverTo = getMusicCollageItem(addingCoverTo);
 
   return itemToAddCoverTo ? (
@@ -16,7 +18,12 @@ const AddCoverArtModal = () => {
       isOpen={true}
       setOpen={() => setAddingCoverTo(-1)}
     >
-      <AddCoverArt itemIndex={addingCoverTo} />
+      <AddCoverArt
+        onPick={(cover) => {
+          setMusicCollageItem(addingCoverTo, cover);
+          setAddingCoverTo(-1);
+        }}
+      />
     </Modal>
   ) : null;
 };

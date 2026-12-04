@@ -6,7 +6,10 @@ import SponsorIcon from "../icons/SponsorIcon";
 import Button from "../components/Button";
 import IconButton from "../components/IconButton";
 import { getSelectedChart, useSetIsDownloading } from "../stores/charts";
+import { flushSync } from "react-dom";
+import { toastQueue } from "../components/Toast";
 import { toPng } from "html-to-image";
+import { getChartFontCSS } from "./chartFontCSS";
 import { useSetSettingsModalOpen } from "../stores/settings";
 import { Tooltip } from "../components/Tooltip";
 import GithubIcon from "../icons/GithubIcon";
@@ -97,36 +100,26 @@ const Header = () => {
     const selectedChart = getSelectedChart();
     if (!selectedChart) throw new Error("No chart selected");
 
-    setIsDownloading(true);
+    const chartElement = document.querySelector<HTMLElement>(
+      "[data-chart-preview]"
+    );
+    if (!chartElement) return;
 
-    const chartElement = document.getElementById(
-      "music-collage"
-    ) as HTMLDivElement;
-
-    chartElement.style.transformOrigin = "top left";
-    chartElement.style.transform = "scale(2)";
-
-    const renderedPngDataUrl = await toPng(chartElement, {
-      width: chartElement.offsetWidth * 2,
-      height: chartElement.offsetHeight * 2,
-    });
-
-    const link = document.createElement("a");
-
-    link.href = renderedPngDataUrl;
-
-    link.download = `${selectedChart.title}.png`;
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    document.body.removeChild(link);
-
-    chartElement.style.transformOrigin = "";
-    chartElement.style.transform = "";
-
-    setIsDownloading(false);
+    flushSync(() => setIsDownloading(true));
+    try {
+      const link = document.createElement("a");
+      link.href = await toPng(chartElement, {
+        fontEmbedCSS: await getChartFontCSS(chartElement),
+        pixelRatio: 2 * window.devicePixelRatio,
+      });
+      link.download = `${selectedChart.title}.png`;
+      link.click();
+    } catch (error) {
+      console.error(error);
+      toastQueue.add({ type: "error", title: "Could not download chart" });
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
