@@ -8,7 +8,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useQuery } from "@tanstack/react-query";
-import { MenuTrigger } from "react-aria-components";
+import { MenuTrigger, parseColor } from "react-aria-components";
 import AddCoverArt from "../addCoverArt/AddCoverArt";
 import IconButton from "../components/IconButton";
 import { Menu, MenuItem } from "../components/Menu";
@@ -196,10 +196,11 @@ function Tier({
   const isDownloading = useIsDownloading();
   const rowLayout =
     chart.options.wrapRows === false ? "flex-nowrap" : "flex-wrap";
-  const rgb = parseInt(tier.color.slice(1), 16);
-  const lightLabel =
-    ((rgb >> 16) * 299 + ((rgb >> 8) & 255) * 587 + (rgb & 255) * 114) / 1000 >=
-    135;
+  const rgb = parseColor(tier.color).toFormat("rgb");
+  const brightness =
+    (rgb.getChannelValue("red") * 299 +
+      rgb.getChannelValue("green") * 587 +
+      rgb.getChannelValue("blue") * 114) / 1000;
 
   const projectedItems = preview
     ? tier.items.filter((item) => item.id !== preview.itemId)
@@ -234,7 +235,7 @@ function Tier({
       <div
         style={{
           backgroundColor: tier.color,
-          color: lightLabel ? "#111827" : "#ffffff",
+          color: brightness >= 135 ? "#111827" : "#ffffff",
         }}
         className="flex w-20 shrink-0 items-center justify-center break-all px-2 py-3 text-center text-xl font-semibold"
       >
