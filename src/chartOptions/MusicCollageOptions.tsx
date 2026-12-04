@@ -1,20 +1,29 @@
+import { useRef } from "react";
+import { nanoid } from "nanoid";
+import { blobToDataURL } from "../addCoverArt/blobToDataURL";
+import Button from "../components/Button";
 import ColorPickerButton from "../components/ColorPickerButton";
-import IconButton from "../components/IconButton";
+import { ImageUploadDropZone } from "../components/ImageUploadDropZone";
 import Input from "../components/Input";
 import InputWithIcon from "../components/InputWithIcon";
 import { RadioButtonGroup } from "../components/RadioButtonGroup";
 import { Select } from "../components/Select";
+import { toastQueue } from "../components/Toast";
 import { Toggle } from "../components/Toggle";
-import ColorPickerIcon from "../icons/ColorPickerIcon";
-import ImageIcon from "../icons/ImageIcon";
 import LinkIcon from "../icons/LinkIcon";
 import {
+  type MusicCollage,
   type MusicCollageFontStyle,
   type MusicCollageSpacing,
+  getMusicCollageBackgroundImageSource,
+  isMusicCollageChart,
+  useSelectedChart,
   useSelectedMusicCollageProperty,
+  setMusicCollageBackgroundImageId,
   setSelectedMusicCollageProperty,
   ImageFit,
 } from "../stores/charts";
+import { storeImageToDB } from "../stores/imageDB";
 import classNames from "../utils/classNames";
 import { SliderOption } from "./SliderOption";
 
@@ -194,39 +203,64 @@ function AlbumTitleOptions() {
 }
 
 function BackgroundOption() {
-  const backgroundColor = useSelectedMusicCollageProperty("backgroundColor");
-  const backgroundImage = useSelectedMusicCollageProperty("backgroundImage");
-  const backgroundType = useSelectedMusicCollageProperty("backgroundType");
+  const chart = useSelectedChart();
+  const uploadRequest = useRef(0);
 
-  const shouldUseColorForBg = backgroundType === "color";
+  if (!isMusicCollageChart(chart)) return null;
+
+  const { backgroundColor, backgroundImage, backgroundImageId, backgroundType } =
+    chart.options;
+  const imageSource = getMusicCollageBackgroundImageSource(chart.options);
+
+  const uploadBackgroundImage = async (file: File) => {
+    const request = ++uploadRequest.current;
+
+    try {
+      const content = await blobToDataURL(file);
+      const image = new Image();
+      image.src = content;
+      await image.decode();
+      if (request !== uploadRequest.current) return;
+
+      const id = `background-${nanoid()}`;
+      await storeImageToDB({ id, content });
+      if (request === uploadRequest.current) {
+        setMusicCollageBackgroundImageId(chart.id, id);
+      }
+    } catch {
+      if (request === uploadRequest.current) {
+        toastQueue.add({
+          type: "error",
+          title: "Could not use this image",
+          description: "Choose an image your browser supports and try again.",
+        });
+      }
+    }
+  };
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="flex items-center justify-between">
-        <div className="text-lg font-semibold">
-          Background {shouldUseColorForBg ? "Color" : "Image"}
-        </div>
-        {shouldUseColorForBg ? (
-          <IconButton
-            icon={ImageIcon}
-            label={"Use image instead"}
-            onClick={() => {
-              setSelectedMusicCollageProperty("backgroundType", "image");
-            }}
-          />
-        ) : (
-          <IconButton
-            icon={ColorPickerIcon}
-            label={"Use color instead"}
-            onClick={() => {
-              setSelectedMusicCollageProperty("backgroundType", "color");
-            }}
-          />
-        )}
-      </div>
-      {shouldUseColorForBg ? (
+      <div className="text-lg font-semibold">Background</div>
+      <RadioButtonGroup
+        aria-label="Background"
+        orientation="horizontal"
+        items={[
+          { label: "Color", value: "color" },
+          { label: "Image", value: "image" },
+          { label: "Transparent", value: "transparent" },
+        ]}
+        value={backgroundType}
+        onChange={(value) => {
+          setSelectedMusicCollageProperty(
+            "backgroundType",
+            value as MusicCollage["backgroundType"]
+          );
+        }}
+      />
+      {backgroundType === "color" && (
         <div className="flex flex-grow gap-1.5">
           <Input
+            aria-label="Background color"
             className="min-w-0"
             placeholder="Enter color..."
             value={backgroundColor}
@@ -245,18 +279,62 @@ function BackgroundOption() {
             className="px-2.5"
           />
         </div>
-      ) : (
-        <InputWithIcon
-          icon={LinkIcon}
-          placeholder="Enter image URL..."
-          value={backgroundImage}
-          onChange={(event) => {
-            setSelectedMusicCollageProperty(
-              "backgroundImage",
-              event.currentTarget.value
-            );
-          }}
-        />
+      )}
+      {backgroundType === "image" && (
+        <>
+          <RadioButtonGroup
+            aria-label="Background image source"
+            orientation="horizontal"
+            items={[
+              { label: "URL", value: "url" },
+              { label: "Upload", value: "upload" },
+            ]}
+            value={imageSource}
+            onChange={(value) => {
+              setSelectedMusicCollageProperty(
+                "backgroundImageSource",
+                value as MusicCollage["backgroundImageSource"]
+              );
+            }}
+          />
+          {imageSource === "url" ? (
+            <InputWithIcon
+              icon={LinkIcon}
+              aria-label="Background image URL"
+              placeholder="Enter image URL..."
+              value={backgroundImage}
+              onChange={(event) => {
+                setSelectedMusicCollageProperty(
+                  "backgroundImage",
+                  event.currentTarget.value
+                );
+              }}
+            />
+          ) : (
+            <div className="flex flex-col gap-2">
+              <ImageUploadDropZone
+                onSelect={(files) => {
+                  const file =
+                    Array.from(files).find((file) =>
+                      file.type.startsWith("image/"),
+                    ) ?? files[0];
+                  if (file) void uploadBackgroundImage(file);
+                }}
+              />
+              {backgroundImageId && (
+                <Button
+                  className="self-start"
+                  onClick={() => {
+                    uploadRequest.current++;
+                    setMusicCollageBackgroundImageId(chart.id, undefined);
+                  }}
+                >
+                  Remove device image
+                </Button>
+              )}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

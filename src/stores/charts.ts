@@ -20,10 +20,12 @@ const MusicCollageItemParser = z.object({
 });
 export type MusicCollageItem = z.infer<typeof MusicCollageItemParser>;
 
-const MusicCollageBackgroundTypeParser = z.union([
-  z.literal("image"),
-  z.literal("color"),
+const MusicCollageBackgroundTypeParser = z.enum([
+  "color",
+  "image",
+  "transparent",
 ]);
+const MusicCollageBackgroundImageSourceParser = z.enum(["url", "upload"]);
 
 const MusicCollageFontStyleParser = z.union([
   z.literal("sans"),
@@ -52,6 +54,8 @@ const MusicCollageParser = z.object({
   backgroundType: MusicCollageBackgroundTypeParser,
   backgroundColor: z.string(),
   backgroundImage: z.string(),
+  backgroundImageId: z.string().optional(),
+  backgroundImageSource: MusicCollageBackgroundImageSourceParser.optional(),
   fontStyle: MusicCollageFontStyleParser,
   fontFamily: z.string(),
   foregroundColor: z.string(),
@@ -62,6 +66,12 @@ const MusicCollageParser = z.object({
   imageFit: ImageFitParser.default("cover"),
 });
 export type MusicCollage = z.infer<typeof MusicCollageParser>;
+
+export function getMusicCollageBackgroundImageSource(collage: MusicCollage) {
+  return (
+    collage.backgroundImageSource ?? (collage.backgroundImageId ? "upload" : "url")
+  );
+}
 
 const TierRowParser = z.object({
   id: z.string(),
@@ -538,6 +548,20 @@ export function setSelectedMusicCollageProperty<
         throw new Error("Selected chart is not a music collage");
       }
       selectedChart.options[prop] = value;
+    }),
+  );
+}
+
+export function setMusicCollageBackgroundImageId(
+  chartId: string,
+  imageId: string | undefined,
+) {
+  useChartStore.setState(
+    produce((state: ChartStore) => {
+      const chart = state.charts.find((chart) => chart.id === chartId);
+      if (!isMusicCollageChart(chart)) return;
+      chart.options.backgroundImageSource ??= "upload";
+      chart.options.backgroundImageId = imageId;
     }),
   );
 }
