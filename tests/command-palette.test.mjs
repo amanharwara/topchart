@@ -48,7 +48,7 @@ test("generic command UI groups and runs chart commands with the keyboard", asyn
     await search(page).evaluate((input) => document.activeElement === input),
     true,
   );
-  assert.equal(await commands(page).count(), 20);
+  assert.equal(await commands(page).count(), 23);
   await search(page).fill("  TIER  ");
   await page
     .getByRole("menuitem", { name: "Switch to Favorite artists", exact: true })
@@ -76,7 +76,7 @@ test("command search matches action keywords and accents, and handles no results
   const page = await openEditor(t);
   await openPalette(page);
   await search(page).fill("switch");
-  assert.equal(await commands(page).count(), 3);
+  assert.equal(await commands(page).count(), 6);
   await search(page).fill("CAFE");
   await page
     .getByRole("menuitem", { name: "Switch to Café favorites", exact: true })
@@ -109,6 +109,61 @@ test("palette shortcuts and single-click actions work on a mobile layout", async
     .click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   assert.equal(await selectedId(page), "cafe");
+});
+
+test("cover art tab commands switch panels and track manual tab changes", async (t) => {
+  const page = await openEditor(t);
+  const palette = page.getByRole("dialog", {
+    name: "Command palette",
+    exact: true,
+  });
+  const tabCommand = (tab) =>
+    page.getByRole("menuitem", {
+      name: new RegExp(`^Switch to ${tab} tab`),
+    });
+  const waitForFocus = (locator) =>
+    locator.and(page.locator(":focus")).waitFor();
+  const musicSearch = page.getByPlaceholder("Search for music...");
+  const imageLink = page.getByRole("textbox", { name: "Image link:" });
+  const uploadButton = page.getByRole("button", {
+    name: /Click to browse images/,
+  });
+
+  await openPalette(page);
+  assert.match(await tabCommand("Search").innerText(), /Current/);
+  await tabCommand("Search").click();
+  await palette.waitFor({ state: "hidden" });
+  await waitForFocus(musicSearch);
+  await page.keyboard.type("Brian Eno");
+  assert.equal(await musicSearch.inputValue(), "Brian Eno");
+
+  await openPalette(page);
+  await search(page).fill("Switch to Link tab");
+  await search(page).press("Enter");
+  await palette.waitFor({ state: "hidden" });
+  await waitForFocus(imageLink);
+
+  await openPalette(page);
+  assert.match(await tabCommand("Link").innerText(), /Current/);
+  await tabCommand("Upload").click();
+  await palette.waitFor({ state: "hidden" });
+  await waitForFocus(uploadButton);
+
+  await openPalette(page);
+  assert.match(await tabCommand("Upload").innerText(), /Current/);
+  await search(page).fill("Switch to Search tab");
+  await search(page).press("Enter");
+  await palette.waitFor({ state: "hidden" });
+  await waitForFocus(musicSearch);
+
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+  await openPalette(page);
+  assert.match(await tabCommand("Link").innerText(), /Current/);
+  assert.doesNotMatch(await tabCommand("Search").innerText(), /Current/);
+  await tabCommand("Link").click();
+  await palette.waitFor({ state: "hidden" });
+  await waitForFocus(imageLink);
+  assert.equal(await selectedId(page), "evening");
 });
 
 test("theme command toggles dark mode and persists the existing setting", async (t) => {

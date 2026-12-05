@@ -1,6 +1,9 @@
 import ImageIcon from "../icons/ImageIcon";
 import SettingsIcon from "../icons/SettingsIcon";
+import SearchIcon from "../icons/SearchIcon";
+import LinkIcon from "../icons/LinkIcon";
 import { useDarkMode, useSetDarkMode } from "../stores/settings";
+import { setCoverArtTab, useCoverArtTab } from "../stores/coverArt";
 import {
   EnabledChartTypes,
   isMusicCollageChart,
@@ -82,6 +85,7 @@ export function useCommandGroups(): CommandGroup[] {
   const selectedChart = useSelectedChart();
   const darkMode = useDarkMode();
   const setDarkMode = useSetDarkMode();
+  const coverArtTab = useCoverArtTab();
 
   return [
     {
@@ -95,6 +99,43 @@ export function useCommandGroups(): CommandGroup[] {
         icon: ImageIcon,
         badge: chart.id === selectedChart?.id ? "Current" : undefined,
         onAction: () => setSelectedChartId(chart.id),
+      })),
+    },
+    {
+      id: "switch-cover-art-tab",
+      label: "Cover art tabs",
+      commands: (
+        [
+          {
+            tab: "Search",
+            icon: SearchIcon,
+            description: "Search for cover art.",
+          },
+          {
+            tab: "Link",
+            icon: LinkIcon,
+            description: "Add cover art from an image link.",
+          },
+          {
+            tab: "Upload",
+            icon: ImageIcon,
+            description: "Upload cover art from your device.",
+          },
+        ] as const
+      ).map(({ tab, icon, description }) => ({
+        id: `switch-cover-art-tab:${tab.toLowerCase()}`,
+        label: `Switch to ${tab} tab`,
+        description,
+        keywords: ["cover", "art", "sidebar", "open", "go to"],
+        icon,
+        badge: tab === coverArtTab ? "Current" : undefined,
+        onAction: () => setCoverArtTab(tab),
+        getFocusTarget: () => {
+          const target = document.querySelector<HTMLElement>(
+            '[data-cover-art-panel] :is(input:not([type="file"]), button):not(:disabled)',
+          );
+          return target?.getClientRects().length ? target : null;
+        },
       })),
     },
     ...(isMusicCollageChart(selectedChart)

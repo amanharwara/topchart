@@ -38,6 +38,9 @@ export default function CommandPalette({ groups }: { groups: CommandGroup[] }) {
   const [announcement, setAnnouncement] = useState("");
   const dialogRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const focusTargetRef = useRef<(() => HTMLElement | null) | undefined>(
+    undefined,
+  );
   const allCommands = groups.flatMap((group) => group.commands);
   const activeCommand = allCommands.find(
     (command) => command.id === path.at(-1),
@@ -51,6 +54,7 @@ export default function CommandPalette({ groups }: { groups: CommandGroup[] }) {
   const { contains } = useFilter({ sensitivity: "base" });
 
   const changeOpen = useCallback((open: boolean) => {
+    if (open) focusTargetRef.current = undefined;
     setOpen(open);
     if (!open) {
       setPath([]);
@@ -74,6 +78,7 @@ export default function CommandPalette({ groups }: { groups: CommandGroup[] }) {
       setChoiceQuery("");
       setAnnouncement("");
     } else {
+      focusTargetRef.current = command.getFocusTarget;
       changeOpen(false);
       command.onAction();
     }
@@ -129,6 +134,9 @@ export default function CommandPalette({ groups }: { groups: CommandGroup[] }) {
     <ModalOverlay
       isOpen={isOpen}
       onOpenChange={changeOpen}
+      restoreFocus={({ defaultTarget }) =>
+        focusTargetRef.current?.() ?? defaultTarget
+      }
       isDismissable
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/35 px-4 pt-[min(15vh,6rem)] pb-4 dark:bg-gray-900/75"
     >
