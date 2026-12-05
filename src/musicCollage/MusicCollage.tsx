@@ -121,7 +121,7 @@ const CollageItem = ({
           <IconButton
             icon={AddIcon}
             label="Add cover art"
-            className="bg-slate-700 opacity-0 transition-opacity duration-150 focus:opacity-100 group-focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
+            className="bg-white dark:bg-slate-700 opacity-0 transition-opacity duration-150 focus:opacity-100 group-focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
             onClick={() => {
               setAddingCoverTo(index);
             }}
@@ -163,7 +163,7 @@ const CollageItem = ({
               <IconButton
                 icon={EditIcon}
                 label="Edit title"
-                className="bg-slate-700 opacity-0 transition-opacity duration-150 focus:opacity-100 group-focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
+                className="bg-white dark:bg-slate-700 opacity-0 transition-opacity duration-150 focus:opacity-100 group-focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
                 onClick={editTitleForCurrentItem}
                 excludeFromTabOrder={!isFocusWithinItem}
               />
@@ -171,7 +171,7 @@ const CollageItem = ({
             <IconButton
               icon={TrashIcon}
               label="Delete item"
-              className="bg-slate-700 opacity-0 transition-opacity duration-150 focus:opacity-100 group-focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
+              className="bg-white dark:bg-slate-700 opacity-0 transition-opacity duration-150 focus:opacity-100 group-focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
               onClick={() => {
                 setMusicCollageItem(index, {
                   title: "",

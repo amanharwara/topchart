@@ -126,7 +126,7 @@ const Header = () => {
   };
 
   return (
-    <header className="flex items-center justify-between bg-white border-b border-gray-800 dark:border-0 dark:bg-slate-800 py-2 px-4">
+    <header className="flex items-center justify-between bg-white border-b border-slate-200 dark:border-0 dark:bg-slate-800 py-2 px-4">
       <div className="text-base font-semibold leading-none dark:text-white">
         Topchart
       </div>

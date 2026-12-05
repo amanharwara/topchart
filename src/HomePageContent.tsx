@@ -90,7 +90,7 @@ const ResponsiveContainer = ({
         {children(isMobileScreen ? activeTab : null)}
       </div>
       <section
-        className="md:hidden flex w-full border-t-2 dark:border-slate-800 dark:bg-slate-800 dark:text-white bg-white border-gray-800 divide-x divide-gray-800 dark:divide-slate-800"
+        className="md:hidden flex w-full border-t dark:border-slate-800 dark:bg-slate-800 dark:text-white bg-white text-slate-600 border-slate-200 divide-x divide-slate-200 dark:divide-slate-800"
         aria-label="Navigation"
       >
         <button
@@ -100,7 +100,7 @@ const ResponsiveContainer = ({
           }}
           className={classNames(
             "flex flex-col gap-1 items-center p-3 flex-grow",
-            activeTab === "chart" && "bg-slate-700 text-white"
+            activeTab === "chart" && "bg-blue-50 text-blue-700 dark:bg-slate-700 dark:text-white"
           )}
         >
           <ImageIcon className="h-6 w-6" />
@@ -113,7 +113,7 @@ const ResponsiveContainer = ({
           }}
           className={classNames(
             "flex flex-col gap-1 items-center p-3 flex-grow",
-            activeTab === "options" && "bg-slate-700 text-white"
+            activeTab === "options" && "bg-blue-50 text-blue-700 dark:bg-slate-700 dark:text-white"
           )}
         >
           <SettingsIcon className="w-6 h-6" />
@@ -298,7 +298,7 @@ const HomePageContent = () => {
                 className="relative flex h-full min-h-0 w-screen flex-shrink-0 flex-col overflow-hidden p-4 md:w-auto"
               >
                 {isDownloading && (
-                  <div className="flex items-center justify-center gap-4 w-full h-full absolute top-0 left-0 z-50 dark:bg-slate-800/95 dark:text-white font-bold text-lg">
+                  <div className="flex items-center justify-center gap-4 w-full h-full absolute top-0 left-0 z-50 bg-slate-100/95 dark:bg-slate-800/95 dark:text-white font-bold text-lg">
                     <Spinner className="w-10 h-10" width={2} />
                     Preparing download...
                   </div>
@@ -314,7 +314,7 @@ const HomePageContent = () => {
                   canNavigateCells={chart?.type === "musicCollage"}
                 />
               </main>
-              <section className="hidden md:flex min-h-0 flex-col border-l border-gray-800 dark:border-0 dark:bg-gray-800 bg-slate-100">
+              <section className="hidden md:flex min-h-0 flex-col border-l border-slate-200 dark:border-0 dark:bg-gray-800 bg-white">
                 <AddCoverArt />
               </section>
             </>

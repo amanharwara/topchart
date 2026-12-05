@@ -23,7 +23,7 @@ const Button = forwardRef(function Button(
     <RacButton
       type="button"
       className={classNames(
-        "flex items-center gap-1.5 rounded border border-solid border-slate-600 dark:text-white focus:bg-slate-600 focus:text-white hover:bg-slate-600 hover:text-white",
+        "flex items-center gap-1.5 rounded border border-solid border-slate-300 bg-white text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-transparent dark:text-white dark:focus:bg-slate-600 dark:focus:text-white dark:hover:border-slate-600 dark:hover:bg-slate-600 dark:hover:text-white",
         hideLabelOnMobile ? "p-1.5 md:px-2 md:py-1.5" : "px-2 py-1.5",
         className
       )}

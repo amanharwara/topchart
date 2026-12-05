@@ -51,12 +51,12 @@ export function ImageUploadDropZone({ onSelect, allowsMultiple }: Props) {
       >
         <Button
           className={classNames(
-            "flex w-full cursor-pointer flex-col items-center gap-1 rounded border-2 border-dashed border-slate-600 p-6 text-center transition-colors duration-150 hover:border-slate-500",
-            isDraggingFiles && "border-slate-500 bg-slate-500/10",
+            "flex w-full cursor-pointer flex-col items-center gap-1 rounded border-2 border-dashed border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-transparent p-6 text-center transition-colors duration-150 hover:border-blue-500 dark:hover:border-slate-500",
+            isDraggingFiles && "border-blue-500 bg-blue-50 dark:border-slate-500 dark:bg-slate-500/10",
           )}
         >
-          <span className="mb-1 rounded-full bg-slate-600 p-4">
-            <ImageIcon className="h-12 w-12 text-white" />
+          <span className="mb-1 rounded-full bg-blue-50 p-4 dark:bg-slate-600">
+            <ImageIcon className="h-12 w-12 text-blue-600 dark:text-white" />
           </span>
           <span className="font-semibold">Click to browse images</span>
           <span className="hidden text-sm md:block">Or drop your files here</span>

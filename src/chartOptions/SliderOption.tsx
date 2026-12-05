@@ -34,14 +34,14 @@ export function SliderOption({
       <SliderTrack className="relative h-6 focus-within-ring">
         {({ state }) => (
           <>
-            <div className="absolute h-1 top-1/2 -translate-y-1/2 w-full rounded-full bg-slate-700 dark:bg-white" />
+            <div className="absolute h-1 top-1/2 -translate-y-1/2 w-full rounded-full bg-slate-200 dark:bg-white" />
             <div
-              className="absolute h-1 top-1/2 -translate-y-1/2 rounded-full bg-blue-500"
+              className="absolute h-1 top-1/2 -translate-y-1/2 rounded-full bg-blue-600 dark:bg-blue-500"
               style={{
                 width: state.getThumbPercent(0) * 100 + "%",
               }}
             />
-            <SliderThumb className="top-1/2 flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-700 border-2 dark:border-white border-slate-700" />
+            <SliderThumb className="top-1/2 flex items-center justify-center w-5 h-5 rounded-full bg-white dark:bg-slate-700 border-2 dark:border-white border-blue-600" />
           </>
         )}
       </SliderTrack>

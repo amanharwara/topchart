@@ -19,7 +19,7 @@ export function Menu({
       <PopoverArrow />
       <RacMenu
         className={classNames(
-          "dark:bg-slate-600 dark:text-white bg-slate-100 py-1 rounded border border-gray-800 z-50",
+          "dark:bg-slate-600 dark:text-white bg-white text-slate-800 py-1 rounded border border-slate-200 shadow-lg dark:border-gray-800 z-50",
           className
         )}
         {...props}
@@ -39,7 +39,7 @@ export function MenuItem({
   return (
     <RacMenuItem
       className={classNames(
-        "flex items-center gap-3 py-1.5 px-4 cursor-pointer dark:hover:bg-slate-700 dark:focus:bg-slate-700 hover:bg-slate-300 focus:bg-slate-300",
+        "flex items-center gap-3 py-1.5 px-4 cursor-pointer dark:hover:bg-slate-700 dark:focus:bg-slate-700 hover:bg-blue-50 focus:bg-blue-50 data-[focused]:bg-blue-50 dark:data-[focused]:bg-slate-700",
         className
       )}
       {...props}

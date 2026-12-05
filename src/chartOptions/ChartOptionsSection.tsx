@@ -70,7 +70,7 @@ const NewChartModal = ({
           />
         </div>
       </div>
-      <div className="border-t border-gray-800 dark:border-slate-600 px-3 py-2 mt-0.5">
+      <div className="border-t border-slate-200 dark:border-slate-600 px-3 py-2 mt-0.5">
         <Button
           onClick={() => {
             const id = addNewDefaultChart(title, chartType);
@@ -173,7 +173,7 @@ const CurrentChartOption = () => {
             }}
           >
             <input
-              className="flex-grow rounded border border-slate-600 bg-transparent px-2.5 py-2 text-sm placeholder:text-slate-400"
+              className="flex-grow rounded border border-slate-400 bg-white px-2.5 py-2 text-sm placeholder:text-slate-500 dark:border-slate-600 dark:bg-transparent dark:placeholder:text-slate-400"
               placeholder="Enter chart title..."
               value={currentTitle}
               onInput={(event) => {
@@ -219,7 +219,7 @@ const ChartOptionsSection = ({ inert }: { inert?: boolean }) => {
   return (
     <section
       inert={inert}
-      className="h-full flex flex-col flex-shrink-0 gap-6 overflow-y-auto border-r border-gray-800 dark:border-0 dark:md:bg-gray-800 dark:bg-slate-700 bg-slate-100 py-4 px-5 dark:text-white"
+      className="h-full flex flex-col flex-shrink-0 gap-6 overflow-y-auto border-r border-slate-200 dark:border-0 dark:md:bg-gray-800 dark:bg-slate-700 bg-white py-4 px-5 dark:text-white"
     >
       <CurrentChartOption />
       <OptionsForCurrentType />

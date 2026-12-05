@@ -90,7 +90,7 @@ const SearchResult = ({
   return (
     <Result
       className={classNames(
-        "flex items-center justify-center square-aspect-ratio rounded select-none bg-slate-600",
+        "flex items-center justify-center square-aspect-ratio rounded select-none bg-slate-100 dark:bg-slate-600",
         onPick && "cursor-pointer",
       )}
       onClick={async () => {
@@ -225,8 +225,8 @@ export const CoverArtSearchTab = ({ onPick }: CoverPickerProps) => {
         {isFetching && <Spinner className="w-10 h-10" />}
         {!isFetching && !results && (
           <>
-            <div className="rounded-full bg-slate-600 p-4">
-              <MusicIcon className="h-12 w-12 text-white" />
+            <div className="rounded-full bg-blue-50 p-4 dark:bg-slate-600">
+              <MusicIcon className="h-12 w-12 text-blue-600 dark:text-white" />
             </div>
             <div className="max-w-[20ch] text-center font-semibold">
               Search for any album, artist or song to add cover art
@@ -248,8 +248,8 @@ export const CoverArtSearchTab = ({ onPick }: CoverPickerProps) => {
         )}
         {results && !results.length && (
           <>
-            <div className="rounded-full bg-slate-600 p-4">
-              <MusicIcon className="h-12 w-12 text-white" />
+            <div className="rounded-full bg-blue-50 p-4 dark:bg-slate-600">
+              <MusicIcon className="h-12 w-12 text-blue-600 dark:text-white" />
             </div>
             <div className="max-w-[20ch] text-center font-semibold">
               Couldn’t find any results

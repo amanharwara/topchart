@@ -29,7 +29,7 @@ export function ToastRegion() {
         <UNSTABLE_Toast
           toast={toast}
           className={classNames(
-            "flex items-start gap-2 rounded py-2 max-w-[95vw] bg-white border border-slate-800 dark:bg-slate-700 dark:text-white",
+            "flex items-start gap-2 rounded py-2 max-w-[95vw] bg-white border border-slate-200 shadow-lg dark:border-slate-800 dark:bg-slate-700 dark:text-white",
             toast.content.type === "loading" ? "px-3" : "px-2.5"
           )}
         >
@@ -57,7 +57,7 @@ export function ToastRegion() {
           {toast.content.type !== "loading" && (
             <Button
               slot="close"
-              className="ml-auto flex-shrink-0 border border-slate-600 hover:bg-slate-200 dark:bg-slate-600 dark:hover:bg-slate-500 rounded"
+              className="ml-auto flex-shrink-0 border border-slate-300 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-600 dark:hover:bg-slate-500 rounded"
             >
               <CloseIcon className="w-5 h-5" />
             </Button>

@@ -106,7 +106,7 @@ export const CoverArtLinkTab = ({ onPick }: CoverPickerProps) => {
       </form>
       <div className="flex flex-col items-center gap-2 px-2.5 pb-5">
         <div className="text-sm">Preview:</div>
-        <div className="flex items-center justify-center h-36 w-36 rounded bg-slate-600">
+        <div className="flex items-center justify-center h-36 w-36 rounded bg-slate-100 dark:bg-slate-600">
           {isFetching && <Spinner className="w-10 h-10" />}
           {image && (
             // eslint-disable-next-line @next/next/no-img-element

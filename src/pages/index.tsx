@@ -65,7 +65,7 @@ const Home: NextPage = () => {
           name="description"
           content="Create customized music charts and collages."
         />
-        <meta name="theme-color" content="#151c24" />
+        <meta name="theme-color" content={darkMode ? "#151c24" : "#ffffff"} />
         <link rel="icon" href="/favicon.ico" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </Head>

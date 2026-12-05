@@ -135,7 +135,7 @@ function TierCover({
           <IconButton
             icon={EditIcon}
             label={`Options for ${item.title || "cover"}`}
-            className="absolute right-1 top-1 bg-slate-800 text-white md:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+            className="absolute right-1 top-1 bg-slate-800 text-white dark:bg-slate-800 md:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
           />
           <Menu>
             {chart.options.tiers

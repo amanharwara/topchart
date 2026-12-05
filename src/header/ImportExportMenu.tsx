@@ -249,7 +249,7 @@ function CurrentChartExportModal({
           </div>
         </div>
       </div>
-      <div className="border-t border-gray-800 dark:border-slate-600 px-2.5 py-2">
+      <div className="border-t border-slate-300 dark:border-slate-600 px-2.5 py-2">
         <Button ref={exportButtonRef} onClick={onExport} autoFocus>
           Export
         </Button>
@@ -301,7 +301,7 @@ function ExportMultipleChartsModal({
     >
       <div className="px-2.5 overflow-auto">
         <CheckboxGroup
-          className="rounded border border-gray-800 dark:border-slate-600 divide-y divide-gray-800 dark:divide-slate-600"
+          className="rounded border border-slate-300 dark:border-slate-600 divide-y divide-slate-200 dark:divide-slate-600"
           value={selectedChartIDs}
           onChange={setSelectedChartIDs}
           isDisabled={isExporting}
@@ -313,7 +313,7 @@ function ExportMultipleChartsModal({
               key={chart.id}
             >
               <div
-                className="group-[&[data-selected]]:dark:bg-slate-600 border-2 border-gray-800 dark:border-slate-600 rounded flex items-center justify-center transition-all duration-100 w-5 h-5"
+                className="group-[&[data-selected]]:dark:bg-slate-600 border-2 border-slate-300 dark:border-slate-600 rounded flex items-center justify-center transition-all duration-100 w-5 h-5"
                 aria-hidden="true"
               >
                 <svg
@@ -355,7 +355,7 @@ function ExportMultipleChartsModal({
           </div>
         </div>
       )}
-      <div className="border-t border-gray-800 dark:border-slate-600 px-2.5 py-2">
+      <div className="border-t border-slate-300 dark:border-slate-600 px-2.5 py-2">
         <Button autoFocus onClick={exportSelectedCharts}>
           Export
         </Button>
@@ -467,7 +467,7 @@ function ImportMultipleChartsModal({
         <div className="px-2.5 overflow-auto">
           <div className="mb-1">Select charts to import:</div>
           <CheckboxGroup
-            className="rounded border border-gray-800 dark:border-slate-600 divide-y divide-gray-800 dark:divide-slate-600"
+            className="rounded border border-slate-300 dark:border-slate-600 divide-y divide-slate-200 dark:divide-slate-600"
             value={selectedChartIDs}
             onChange={setSelectedChartIDs}
             isDisabled={isImporting}
@@ -479,7 +479,7 @@ function ImportMultipleChartsModal({
                 key={chart.id}
               >
                 <div
-                  className="group-[&[data-selected]]:dark:bg-slate-600 border-2 border-gray-800 dark:border-slate-600 rounded flex items-center justify-center transition-all duration-100 w-5 h-5"
+                  className="group-[&[data-selected]]:dark:bg-slate-600 border-2 border-slate-300 dark:border-slate-600 rounded flex items-center justify-center transition-all duration-100 w-5 h-5"
                   aria-hidden="true"
                 >
                   <svg
@@ -495,7 +495,7 @@ function ImportMultipleChartsModal({
           </CheckboxGroup>
         </div>
       )}
-      <div className="border-t border-gray-800 dark:border-slate-600 px-2.5 py-2">
+      <div className="border-t border-slate-300 dark:border-slate-600 px-2.5 py-2">
         <Button
           autoFocus
           onClick={importSelectedCharts}

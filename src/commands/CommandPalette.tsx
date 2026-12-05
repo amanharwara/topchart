@@ -130,9 +130,9 @@ export default function CommandPalette({ groups }: { groups: CommandGroup[] }) {
       isOpen={isOpen}
       onOpenChange={changeOpen}
       isDismissable
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-600/75 px-4 pt-[min(15vh,6rem)] pb-4 dark:bg-gray-900/75"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/35 px-4 pt-[min(15vh,6rem)] pb-4 dark:bg-gray-900/75"
     >
-      <Modal className="w-full max-w-lg overflow-hidden rounded-lg border border-slate-300 bg-slate-100 text-slate-900 shadow-2xl dark:border-slate-600 dark:bg-slate-800 dark:text-white">
+      <Modal className="w-full max-w-lg overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-800 shadow-2xl dark:border-slate-600 dark:bg-slate-800 dark:text-white">
         <Dialog
           ref={dialogRef}
           aria-label={stepTitle ?? "Command palette"}

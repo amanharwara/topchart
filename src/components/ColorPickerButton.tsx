@@ -62,7 +62,7 @@ const ColorPickerButton = ({
         <Button
           aria-label={label}
           className={classNames(
-            "h-11 w-11 shrink-0 cursor-pointer rounded border border-slate-600 p-1 md:h-9 md:w-9",
+            "h-11 w-11 shrink-0 cursor-pointer rounded border border-slate-400 bg-white dark:border-slate-600 dark:bg-transparent p-1 md:h-9 md:w-9",
             className,
           )}
         >
@@ -83,7 +83,7 @@ const ColorPickerButton = ({
       )}
       <Popover
         placement="bottom end"
-        className="z-50 w-[calc(100vw-2rem)] max-w-md overflow-auto rounded border border-slate-600 bg-slate-100 shadow-lg md:w-64 dark:bg-gray-800 dark:text-white"
+        className="z-50 w-[calc(100vw-2rem)] max-w-md overflow-auto rounded border border-slate-200 bg-white dark:border-slate-600 shadow-lg md:w-64 dark:bg-gray-800 dark:text-white"
       >
         <Dialog
           aria-label={label}

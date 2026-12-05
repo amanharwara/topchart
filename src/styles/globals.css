@@ -4,6 +4,11 @@
 
 :root {
   --viewport-height: 100vh;
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
 }
 
 html,
@@ -17,17 +22,21 @@ body,
 
 body,
 main {
-  @apply bg-slate-200 dark:bg-slate-700;
+  @apply bg-slate-100 dark:bg-slate-700;
+}
+
+body {
+  @apply text-slate-800 dark:text-slate-100;
 }
 
 *:focus-visible,
 .focus-within-ring:focus-within,
 .focus-visible {
-  @apply shadow-none outline-none ring-2 ring-blue-500 ring-offset-1 dark:ring-offset-slate-900;
+  @apply shadow-none outline-none ring-2 ring-blue-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-900;
 }
 
 .react-aria-ModalOverlay {
-  @apply fixed inset-0 bg-gray-600/75 dark:bg-gray-900/75;
+  @apply fixed inset-0 bg-slate-900/35 dark:bg-gray-900/75;
 }
 
 .square-aspect-ratio {

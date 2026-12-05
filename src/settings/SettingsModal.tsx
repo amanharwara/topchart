@@ -105,7 +105,7 @@ const SettingsModal = () => {
             </div>
             <Button
               icon={TrashIcon}
-              className="self-start border-red-600 text-red-700 hover:bg-red-700 focus:bg-red-700 dark:text-red-300"
+              className="self-start border-red-600 text-red-700 hover:border-red-700 hover:bg-red-700 hover:text-white dark:text-red-300 dark:hover:border-red-700 dark:hover:bg-red-700 dark:hover:text-white"
               onClick={() => {
                 setClearError(null);
                 setConfirmOpen(true);
@@ -146,7 +146,7 @@ const SettingsModal = () => {
             </Button>
             <Button
               isDisabled={isClearing}
-              className="border-red-700 bg-red-700 text-white hover:bg-red-800 focus:bg-red-800 disabled:opacity-50"
+              className="border-red-700 bg-red-700 text-white hover:border-red-800 hover:bg-red-800 hover:text-white focus:bg-red-800 disabled:opacity-50 dark:border-red-700 dark:bg-red-700 dark:hover:border-red-800 dark:hover:bg-red-800 dark:focus:bg-red-800"
               onClick={handleClear}
             >
               {isClearing ? "Clearing…" : "Delete all data"}

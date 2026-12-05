@@ -42,7 +42,7 @@ export function Select({
     >
       <Button
         className={classNames(
-          "flex flex-grow appearance-none items-center justify-between rounded border border-slate-600 dark:bg-gray-800 px-2.5 py-2 text-sm dark:text-white overflow-hidden whitespace-nowrap",
+          "flex flex-grow appearance-none items-center justify-between rounded border border-slate-400 bg-white dark:border-slate-600 dark:bg-gray-800 px-2.5 py-2 text-sm dark:text-white overflow-hidden whitespace-nowrap",
           selectClassName
         )}
       >
@@ -54,7 +54,7 @@ export function Select({
       <Popover
         offset={2}
         className={classNames(
-          "w-[--trigger-width] rounded border border-slate-600 dark:bg-gray-800 bg-slate-100 p-1 overflow-auto",
+          "w-[--trigger-width] rounded border border-slate-200 bg-white text-slate-800 shadow-lg dark:border-slate-600 dark:bg-gray-800 dark:text-white p-1 overflow-auto",
           popoverClassName
         )}
       >
@@ -63,7 +63,7 @@ export function Select({
             <ListBoxItem
               id={value}
               key={value}
-              className="cursor-pointer rounded px-2.5 py-1.5 dark:text-white hover:bg-gray-700 hover:text-white [&[data-active-item]]:bg-gray-700 [&[data-active-item]]:text-white"
+              className="cursor-pointer rounded px-2.5 py-1.5 text-slate-800 hover:bg-blue-50 hover:text-blue-700 data-[focused]:bg-blue-50 data-[focused]:text-blue-700 data-[selected]:bg-blue-100 data-[selected]:text-blue-800 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white dark:data-[focused]:bg-gray-700 dark:data-[focused]:text-white dark:data-[selected]:bg-gray-700 dark:data-[selected]:text-white"
             >
               {label}
             </ListBoxItem>
