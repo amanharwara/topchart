@@ -12,6 +12,7 @@ import {
   useSelectedChart,
 } from "../stores/charts";
 import type { Command, CommandGroup } from "./CommandPalette";
+import { getCollageSettingCommands } from "./collageSettingCommands";
 
 type CollageToggleProperty =
   | "showChartTitle"
@@ -101,7 +102,13 @@ export function useCommandGroups(): CommandGroup[] {
           {
             id: "collage-options",
             label: "Collage options",
-            commands: getCollageCommands(selectedChart.options),
+            commands: [
+              ...getCollageCommands(selectedChart.options),
+              ...getCollageSettingCommands(
+                selectedChart.id,
+                selectedChart.options,
+              ),
+            ],
           },
         ]
       : []),
