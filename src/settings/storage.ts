@@ -1,16 +1,13 @@
-import { clearImagesFromDB, getImageStorageUsage } from "../stores/imageDB";
+import { clearImagesFromDB } from "../stores/imageDB";
 
 const storageKeys = ["charts", "recents", "settings"] as const;
 
-// Estimate the size of Topchart's saved strings (UTF-16), excluding unrelated
-// origin data and browser database overhead.
 export async function getStorageUsage() {
-  let bytes = await getImageStorageUsage();
-  for (const key of storageKeys) {
-    const value = localStorage.getItem(key);
-    if (value !== null) bytes += (key.length + value.length) * 2;
+  const estimate = await navigator.storage?.estimate?.();
+  if (estimate?.usage === undefined) {
+    throw new Error("Storage usage unavailable");
   }
-  return bytes;
+  return estimate.usage;
 }
 
 export async function clearStorage() {

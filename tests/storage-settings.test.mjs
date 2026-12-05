@@ -30,7 +30,7 @@ async function openSettings(t) {
   await page
     .getByRole("button", { name: "App settings", exact: true })
     .waitFor();
-  const expectedBytes = await page.evaluate(async () => {
+  await page.evaluate(async () => {
     localStorage.setItem(
       "settings",
       JSON.stringify({ state: { darkMode: false }, version: 0 }),
@@ -83,19 +83,14 @@ async function openSettings(t) {
         tx.onerror = () => reject(tx.error);
       };
     });
-    return ["charts", "recents", "settings"].reduce(
-      (bytes, key) =>
-        bytes + (key.length + localStorage.getItem(key).length) * 2,
-      (key.length + value.length) * 2,
-    );
   });
   await page.reload();
   await page.getByRole("button", { name: "App settings", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "Settings", exact: true });
   await settings.getByText(/^Estimated storage used:/).waitFor();
-  assert.equal(
+  assert.match(
     await settings.getByRole("status").textContent(),
-    `Estimated storage used: ${(expectedBytes / 1024).toFixed(1)} KB`,
+    /^Estimated storage used: \d+(\.\d+)? (B|KB|MB|GB|TB)$/,
   );
   return { page, settings };
 }
@@ -122,7 +117,7 @@ async function savedData(page) {
   }));
 }
 
-test("storage usage includes saved images; cancel and Escape preserve all data", async (t) => {
+test("cancel and Escape preserve all data", async (t) => {
   const { page, settings } = await openSettings(t);
   assert.match(await settings.textContent(), /Export your charts first/);
   const before = await savedData(page);
@@ -160,6 +155,48 @@ test("storage usage includes saved images; cancel and Escape preserve all data",
     true,
   );
 });
+
+for (const [mode, expected] of [
+  ["usage", "Estimated storage used: 1.5 MB"],
+  ["zero", "Estimated storage used: 0 B"],
+  ["missing-usage", "Storage usage unavailable"],
+  ["unsupported", "Storage usage unavailable"],
+  ["rejected", "Storage usage unavailable"],
+]) {
+  test(`browser storage estimate: ${mode}`, async (t) => {
+    const { page, settings } = await openSettings(t);
+    await settings
+      .getByRole("button", { name: "Close dialog", exact: true })
+      .click();
+    await page.evaluate((mode) => {
+      Object.defineProperty(navigator.storage, "estimate", {
+        configurable: true,
+        value:
+          mode === "unsupported"
+            ? undefined
+            : async () => {
+                if (mode === "rejected") throw new Error("Storage unavailable");
+                if (mode === "missing-usage") return {};
+                return { usage: mode === "zero" ? 0 : 1572864 };
+              },
+      });
+      // Reporting usage should not open or scan the image database.
+      indexedDB.open = () => {
+        throw new Error("Unexpected database access");
+      };
+    }, mode);
+    await page
+      .getByRole("button", { name: "App settings", exact: true })
+      .click();
+    await settings.getByText(expected, { exact: true }).waitFor();
+    assert.equal(
+      await settings
+        .getByRole("button", { name: "Clear storage", exact: true })
+        .isEnabled(),
+      true,
+    );
+  });
+}
 
 test("confirmed clearing removes Topchart data and reloads, preserving unrelated storage", async (t) => {
   const { page, settings } = await openSettings(t);

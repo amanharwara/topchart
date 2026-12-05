@@ -39,21 +39,6 @@ export const storeImageToDB = async (image: Image) => {
   return (await imageDB()).put("images", image.content, image.id);
 };
 
-export const getImageStorageUsage = async () => {
-  const db = await imageDB();
-  try {
-    let bytes = 0;
-    let cursor = await db.transaction("images").store.openCursor();
-    while (cursor) {
-      bytes += (cursor.key.length + cursor.value.length) * 2;
-      cursor = await cursor.continue();
-    }
-    return bytes;
-  } finally {
-    db.close();
-  }
-};
-
 export const clearImagesFromDB = async () => {
   const db = await imageDB();
   try {

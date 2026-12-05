@@ -41,7 +41,7 @@ const SettingsModal = () => {
     return () => {
       active = false;
     };
-  }, [isSettingsModalOpen, darkMode]);
+  }, [isSettingsModalOpen]);
 
   const handleClear = async () => {
     setClearing(true);
@@ -92,7 +92,7 @@ const SettingsModal = () => {
                     : `Estimated storage used: ${formatStorageSize(usage)}`}
               </p>
               <p className="mt-1">
-                Charts, images, and preferences saved in this browser.
+                Estimated storage used by this site in this browser.
               </p>
             </div>
             <div className="flex items-start gap-2 rounded border border-amber-500/50 bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
