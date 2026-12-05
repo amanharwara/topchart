@@ -23,7 +23,11 @@ interface CommandInfo {
 
 export type Command = CommandInfo &
   (
-    | { kind?: "action"; onAction: () => void }
+    | {
+        kind?: "action";
+        onAction: () => void;
+        getFocusTarget?: () => HTMLElement | null;
+      }
     | {
         kind: "choice";
         value: string;

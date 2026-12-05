@@ -3,8 +3,11 @@ import { ReactNode, useState } from "react";
 import { CoverArtSearchTab } from "./CoverArtSearchTab";
 import { CoverArtLinkTab } from "./CoverArtLinkTab";
 import { CoverArtUploadTab } from "./CoverArtUploadTab";
-
-type Tab = "Search" | "Link" | "Upload";
+import {
+  type CoverArtTab,
+  setCoverArtTab,
+  useCoverArtTab,
+} from "../stores/coverArt";
 
 const TabButton = (props: {
   children: ReactNode;
@@ -27,7 +30,11 @@ export type CoverPickerProps = {
 };
 
 const AddCoverArt = ({ onPick }: CoverPickerProps) => {
-  const [currentTab, setCurrentTab] = useState<Tab>("Search");
+  const sidebarTab = useCoverArtTab();
+  // Cover picker dialogs keep their own selection, independent of the sidebar.
+  const [pickerTab, setPickerTab] = useState<CoverArtTab>("Search");
+  const currentTab = onPick ? pickerTab : sidebarTab;
+  const setCurrentTab = onPick ? setPickerTab : setCoverArtTab;
 
   return (
     <div className="flex h-full min-h-0 flex-col dark:text-white">
@@ -51,13 +58,15 @@ const AddCoverArt = ({ onPick }: CoverPickerProps) => {
           Upload
         </TabButton>
       </div>
-      {currentTab === "Search" ? (
-        <CoverArtSearchTab onPick={onPick} />
-      ) : currentTab === "Link" ? (
-        <CoverArtLinkTab onPick={onPick} />
-      ) : (
-        <CoverArtUploadTab onPick={onPick} />
-      )}
+      <div className="contents" data-cover-art-panel={onPick ? undefined : ""}>
+        {currentTab === "Search" ? (
+          <CoverArtSearchTab onPick={onPick} />
+        ) : currentTab === "Link" ? (
+          <CoverArtLinkTab onPick={onPick} />
+        ) : (
+          <CoverArtUploadTab onPick={onPick} />
+        )}
+      </div>
     </div>
   );
 };
