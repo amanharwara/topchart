@@ -571,6 +571,18 @@ export function setMusicCollageBackgroundImageId(
   );
 }
 
+export function updateMusicCollageOptions(
+  chartId: string,
+  update: (options: MusicCollage) => void,
+) {
+  useChartStore.setState(
+    produce((state: ChartStore) => {
+      const chart = state.charts.find((chart) => chart.id === chartId);
+      if (isMusicCollageChart(chart)) update(chart.options);
+    }),
+  );
+}
+
 export function updateTierListOptions(
   chartId: string,
   update: (options: z.infer<typeof TierListParser>) => void,

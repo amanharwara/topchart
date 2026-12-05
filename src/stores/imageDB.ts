@@ -39,6 +39,15 @@ export const storeImageToDB = async (image: Image) => {
   return (await imageDB()).put("images", image.content, image.id);
 };
 
+export const deleteImageFromDB = async (id: Image["id"]) => {
+  const db = await imageDB();
+  try {
+    await db.delete("images", id);
+  } finally {
+    db.close();
+  }
+};
+
 export const clearImagesFromDB = async () => {
   const db = await imageDB();
   try {
