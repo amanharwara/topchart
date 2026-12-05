@@ -26,6 +26,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS as CSSUtils } from "@dnd-kit/utilities";
 import { skipToken, useQuery } from "@tanstack/react-query";
+import { useDndContext } from "@dnd-kit/core";
 
 const CollageItem = ({
   item,
@@ -138,6 +139,7 @@ const CollageItem = ({
         style={dragStyle}
         {...attributes}
         {...listeners}
+        data-collage-cell={index}
         aria-label={`${item.title || "Empty cell"}, ${position}`}
       >
         {imageContent && (
@@ -190,6 +192,7 @@ const CollageItem = ({
 };
 
 const MusicCollage = () => {
+  const { active } = useDndContext();
   const selectedChart = useSelectedChart();
   const collage = isMusicCollageChart(selectedChart)
     ? selectedChart.options
@@ -296,6 +299,50 @@ const MusicCollage = () => {
         <div className={classNames("flex", padding(), "p-0")}>
           <div
             className={classNames("grid w-min", gap())}
+            onKeyDown={(event) => {
+              if (
+                active ||
+                event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                !(event.target instanceof HTMLElement) ||
+                !event.target.matches("[data-collage-cell]")
+              )
+                return;
+
+              const index = Number(event.target.dataset.collageCell);
+              const row = Math.floor(index / columns);
+              const column = index % columns;
+              let destination = index;
+              switch (event.key) {
+                case "ArrowLeft":
+                  if (column > 0) destination--;
+                  break;
+                case "ArrowRight":
+                  if (column < columns - 1) destination++;
+                  break;
+                case "ArrowUp":
+                  if (row > 0) destination -= columns;
+                  break;
+                case "ArrowDown":
+                  if (row < rows - 1) destination += columns;
+                  break;
+                default:
+                  return;
+              }
+
+              event.preventDefault();
+              const cell = event.currentTarget.querySelector<HTMLElement>(
+                `[data-collage-cell="${destination}"]`,
+              );
+              cell?.focus({ preventScroll: true });
+              cell?.scrollIntoView({
+                block: "nearest",
+                inline: "nearest",
+                behavior: "instant",
+              });
+            }}
             style={{
               gridTemplateColumns: `repeat(${columns}, auto)`,
               gridTemplateRows: `repeat(${rows}, auto)`,
