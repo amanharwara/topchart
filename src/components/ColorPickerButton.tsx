@@ -26,7 +26,7 @@ type Props = {
 
 const channels = ["hue", "saturation", "lightness"] as const;
 
-export function parsePickerColor(value: string) {
+function parsePickerColor(value: string) {
   try {
     return parseColor(value.trim()).withChannelValue("alpha", 1);
   } catch {

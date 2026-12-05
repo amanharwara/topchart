@@ -193,6 +193,70 @@ test("color editors accept hex values and nest the keyboard color picker without
   assert.equal((await collageOptions(page)).backgroundType, "color");
 });
 
+test("color editors preserve typed HSL, RGB, and named colors when saving and reopening", async (t) => {
+  const page = await openEditor(browser, t);
+  for (const [command, label, property, color] of [
+    ["Set text color", "Text color", "foregroundColor", "hsl(210, 50%, 40%)"],
+    [
+      "Set background color",
+      "Background color",
+      "backgroundColor",
+      "rgb(12, 34, 56)",
+    ],
+    ["Set text color", "Text color", "foregroundColor", "rebeccapurple"],
+  ]) {
+    await enterCommand(page, command);
+    const input = page
+      .getByRole("dialog", { name: command, exact: true })
+      .getByRole("textbox", { name: label, exact: true });
+    await input.fill(color);
+    await input.press("Enter");
+    await expectRootFocus(page);
+    assert.equal((await collageOptions(page))[property], color);
+    await enterCommand(page, command);
+    assert.equal(await input.inputValue(), color);
+    await page.getByRole("button", { name: "Apply", exact: true }).click();
+    await expectRootFocus(page);
+    assert.equal((await collageOptions(page))[property], color);
+  }
+  await page.reload();
+  await page.locator("[data-chart-preview]").waitFor();
+  assert.equal((await collageOptions(page)).foregroundColor, "rebeccapurple");
+  assert.equal((await collageOptions(page)).backgroundColor, "rgb(12, 34, 56)");
+});
+
+test("palette color picker keeps its HSL output through Apply and reopening", async (t) => {
+  const page = await openEditor(browser, t);
+  await enterCommand(page, "Set text color");
+  const editor = page.getByRole("dialog", {
+    name: "Set text color",
+    exact: true,
+  });
+  const input = editor.getByRole("textbox", {
+    name: "Text color",
+    exact: true,
+  });
+  await input.fill("hsl(210, 50%, 40%)");
+  await editor
+    .getByRole("button", { name: "Pick text color", exact: true })
+    .click();
+  const picker = page.getByRole("dialog", {
+    name: "Pick text color",
+    exact: true,
+  });
+  await picker.getByRole("slider", { name: /Hue/ }).press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
+  const picked = await input.inputValue();
+  assert.match(picked, /^hsl\(/);
+  assert.notEqual(picked, "hsl(210, 50%, 40%)");
+  await editor.getByRole("button", { name: "Apply", exact: true }).click();
+  await expectRootFocus(page);
+  assert.equal((await collageOptions(page)).foregroundColor, picked);
+  await enterCommand(page, "Set text color");
+  assert.equal(await input.inputValue(), picked);
+});
+
 const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
   "base64",

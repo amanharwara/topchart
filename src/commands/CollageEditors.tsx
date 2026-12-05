@@ -8,7 +8,6 @@ import {
   Input,
   Label,
   NumberField,
-  parseColor,
   Radio,
   RadioGroup,
   Text,
@@ -16,9 +15,7 @@ import {
 } from "react-aria-components";
 import { nanoid } from "nanoid";
 import { blobToDataURL } from "../addCoverArt/blobToDataURL";
-import ColorPickerButton, {
-  parsePickerColor,
-} from "../components/ColorPickerButton";
+import ColorPickerButton from "../components/ColorPickerButton";
 import {
   getMusicCollageBackgroundImageSource,
   type MusicCollage,
@@ -156,28 +153,24 @@ export function ColorEditor({
   value: string;
   onSave: (value: string) => void;
 }) {
-  const [draft, setDraft] = useState(() =>
-    parsePickerColor(value).toString("hex"),
-  );
-  let pickerValue = value;
-  try {
-    pickerValue = parseColor(draft).toString("hex");
-  } catch {
-    /* Keep the saved color in the picker while text is invalid. */
-  }
+  const [draft, setDraft] = useState(value);
+  const pickerValue = CSS.supports("color", draft.trim())
+    ? draft.trim()
+    : value;
   const [error, setError] = useState("");
   return (
     <Form
       onSubmit={(event) => {
         event.preventDefault();
-        const raw = String(new FormData(event.currentTarget).get("color"));
-        try {
-          const next = parseColor(raw).toString("hex");
-          onSave(next);
-          onApply(`${label} set to ${next}.`);
-        } catch {
-          setError("Enter a valid hex color.");
+        const next = String(
+          new FormData(event.currentTarget).get("color"),
+        ).trim();
+        if (!CSS.supports("color", next)) {
+          setError("Enter a valid CSS color.");
+          return;
         }
+        onSave(next);
+        onApply(`${label} set to ${next}.`);
       }}
     >
       <div className="flex items-start gap-2">
@@ -188,14 +181,11 @@ export function ColorEditor({
             setDraft(value);
             setError("");
           }}
-          validate={(value) => {
-            try {
-              parseColor(value);
-              return null;
-            } catch {
-              return "Enter a valid hex color.";
-            }
-          }}
+          validate={(value) =>
+            CSS.supports("color", value.trim())
+              ? null
+              : "Enter a valid CSS color."
+          }
           isRequired
           className="min-w-0 flex-1"
         >
@@ -205,8 +195,8 @@ export function ColorEditor({
             slot="description"
             className="mt-2 block text-xs text-slate-600 dark:text-slate-400"
           >
-            Enter a hex color, or open the color picker to adjust hue,
-            saturation, and lightness.
+            Enter a CSS color (hex, HSL, RGB, or a name), or use the color
+            picker.
           </Text>
           <FieldError className={errorClass} />
         </TextField>
@@ -214,7 +204,7 @@ export function ColorEditor({
           label={`Pick ${label.toLowerCase()}`}
           value={pickerValue}
           onChange={(value) => {
-            setDraft(parsePickerColor(value).toString("hex"));
+            setDraft(value);
             setError("");
           }}
           showSwatch
