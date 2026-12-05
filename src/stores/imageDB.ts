@@ -29,7 +29,7 @@ export const getImageEntriesFromDB = async (ids: Image["id"][]) => {
     ids.map(async (key) => {
       const image = await db.get("images", key);
       return [key, image] as const;
-    })
+    }),
   );
 };
 
@@ -37,4 +37,28 @@ export const storeImageToDB = async (image: Image) => {
   if (image.content.indexOf("data:image") === -1)
     throw new Error("Content is not an image");
   return (await imageDB()).put("images", image.content, image.id);
+};
+
+export const getImageStorageUsage = async () => {
+  const db = await imageDB();
+  try {
+    let bytes = 0;
+    let cursor = await db.transaction("images").store.openCursor();
+    while (cursor) {
+      bytes += (cursor.key.length + cursor.value.length) * 2;
+      cursor = await cursor.continue();
+    }
+    return bytes;
+  } finally {
+    db.close();
+  }
+};
+
+export const clearImagesFromDB = async () => {
+  const db = await imageDB();
+  try {
+    await db.clear("images");
+  } finally {
+    db.close();
+  }
 };

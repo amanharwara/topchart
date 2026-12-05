@@ -28,6 +28,7 @@ export function Modal({
     <DialogTrigger>
       <RacModal
         isDismissable={isDismissable}
+        isKeyboardDismissDisabled={!isDismissable}
         isOpen={isOpen}
         onOpenChange={setOpen}
       >
@@ -35,7 +36,7 @@ export function Modal({
           {...props}
           className={classNames(
             "absolute top-1/2 left-1/2 flex max-h-[calc(var(--viewport-height,_100vh)_-_2rem)] min-w-full -translate-y-1/2 -translate-x-1/2 flex-col rounded-sm dark:bg-slate-700 bg-slate-100 dark:text-white shadow sm:min-w-96 [&>*]:max-h-[85vh]",
-            props.className
+            props.className,
           )}
         >
           <div className="flex w-full items-center border-b border-gray-800 dark:border-slate-600">
