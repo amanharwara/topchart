@@ -13,6 +13,7 @@ import {
 } from "@dnd-kit/core";
 import ChartDragOverlay from "./drag/ChartDragOverlay";
 import { ChartKeyboardSensor } from "./drag/ChartKeyboardSensor";
+import KeyboardShortcutHints from "./drag/KeyboardShortcutHints";
 import { chartAnnouncements } from "./drag/announcements";
 import {
   KeyboardDestination,
@@ -276,7 +277,11 @@ const HomePageContent = () => {
         accessibility={{
           announcements: chartAnnouncements,
           screenReaderInstructions: {
-            draggable: `Press Space or Enter to pick up a cover. ${
+            draggable: `${
+              chart?.type === "musicCollage"
+                ? "Use the arrow keys to focus a chart cell. "
+                : ""
+            }Press Space or Enter to pick up a cover. ${
               chart?.type === "tier-list"
                 ? "Use Left and Right for positions, and Up and Down for tiers."
                 : "Use the arrow keys to choose a chart cell."
@@ -290,10 +295,7 @@ const HomePageContent = () => {
               <ChartOptionsSection inert={mobileTab === "chart"} />
               <main
                 inert={mobileTab === "options"}
-                className={classNames(
-                  "w-screen h-full flex-shrink-0 md:w-auto p-4",
-                  isDownloading ? "relative overflow-hidden" : "overflow-auto"
-                )}
+                className="relative flex h-full min-h-0 w-screen flex-shrink-0 flex-col overflow-hidden p-4 md:w-auto"
               >
                 {isDownloading && (
                   <div className="flex items-center justify-center gap-4 w-full h-full absolute top-0 left-0 z-50 dark:bg-slate-800/95 dark:text-white font-bold text-lg">
@@ -301,11 +303,16 @@ const HomePageContent = () => {
                     Preparing download...
                   </div>
                 )}
-                {chart?.type === "tier-list" ? (
-                  <TierList key={chart.id} chart={chart} />
-                ) : (
-                  <MusicCollage />
-                )}
+                <div className="min-h-0 flex-1 overflow-auto">
+                  {chart?.type === "tier-list" ? (
+                    <TierList key={chart.id} chart={chart} />
+                  ) : (
+                    <MusicCollage />
+                  )}
+                </div>
+                <KeyboardShortcutHints
+                  canNavigateCells={chart?.type === "musicCollage"}
+                />
               </main>
               <section className="hidden md:flex min-h-0 flex-col border-l border-gray-800 dark:border-0 dark:bg-gray-800 bg-slate-100">
                 <AddCoverArt />

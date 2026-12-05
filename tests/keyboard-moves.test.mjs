@@ -226,6 +226,80 @@ for (const [description, rows, columns, from, keys, to, controls] of [
   });
 }
 
+for (const [description, rows, columns, from, keys, to] of [
+  ["horizontal and vertical", 3, 3, 0, "RRDDLU", 4],
+  ["upper and left edges", 3, 3, 0, "UL", 0],
+  ["right edge does not wrap", 3, 3, 2, "R", 2],
+  ["lower edge", 3, 3, 8, "DR", 8],
+  ["single cell", 1, 1, 0, "LRDU", 0],
+  ["single row", 1, 6, 5, "ULL", 3],
+  ["single column", 6, 1, 0, "RDD", 2],
+  ["offscreen cell", 10, 10, 0, "R".repeat(9) + "D".repeat(9), 99],
+]) {
+  test(`collage focus navigation – ${description}`, async (t) => {
+    const page = await openEditor(t, collage(rows, columns), {
+      width: 390,
+      height: 700,
+    });
+    const before = await savedOptions(page);
+    const cells = page.locator("[data-collage-cell]");
+    await cells.nth(from).focus();
+    for (const direction of keys) await page.keyboard.press(arrow[direction]);
+    assert.equal(
+      await cells.nth(to).evaluate((node) => node === document.activeElement),
+      true,
+    );
+    assert.deepEqual(await savedOptions(page), before);
+    assert.equal(await page.locator('[aria-pressed="true"]').count(), 0);
+    const box = await cells.nth(to).boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= 390);
+    assert.ok(box.y >= 0 && box.y + box.height <= 700);
+  });
+}
+
+test("collage focus navigation switches to moving a picked-up cover", async (t) => {
+  const chart = collage(3, 3);
+  const page = await openEditor(t, chart);
+  const cells = page.locator("[data-collage-cell]");
+  await cells.nth(0).focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const expected = [...chart.options.items];
+  expected.splice(4, 0, ...expected.splice(1, 1));
+  assert.deepEqual((await savedOptions(page)).items, expected);
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("data-collage-cell") === "4",
+  );
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(
+    await cells.nth(3).evaluate((node) => node === document.activeElement),
+    true,
+  );
+  assert.deepEqual((await savedOptions(page)).items, expected);
+});
+
+test("collage navigation leaves cover controls and modified keys alone", async (t) => {
+  const page = await openEditor(t, collage(2, 2));
+  const cell = page.locator("[data-collage-cell]").first();
+  await cell.focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  assert.equal(
+    await cell.evaluate((node) => node === document.activeElement),
+    true,
+  );
+  const addCover = page
+    .getByRole("button", { name: "Add cover art", exact: true })
+    .first();
+  await addCover.focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(
+    await addCover.evaluate((node) => node === document.activeElement),
+    true,
+  );
+});
+
 test("mobile tab navigation reaches the visible chart", async (t) => {
   const page = await openEditor(t, tierList([["one", "two"], []]), {
     width: 390,
