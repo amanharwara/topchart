@@ -7,6 +7,7 @@ import {
   setSelectedChartId,
   setSelectedMusicCollageProperty,
   type MusicCollage,
+  updateTierListOptions,
   useChartsList,
   useSelectedChart,
 } from "../stores/charts";
@@ -101,6 +102,29 @@ export function useCommandGroups(): CommandGroup[] {
             id: "collage-options",
             label: "Collage options",
             commands: getCollageCommands(selectedChart.options),
+          },
+        ]
+      : []),
+    ...(selectedChart?.type === "tier-list"
+      ? [
+          {
+            id: "tier-list-options",
+            label: "Tier list options",
+            commands: [
+              {
+                id: "tier-list:toggle-wrapRows",
+                label: "Toggle wrap rows",
+                description:
+                  "Wrap covers onto additional lines within each tier.",
+                keywords: ["tier", "layout", "wrapping"],
+                icon: SettingsIcon,
+                badge: (selectedChart.options.wrapRows ?? true) ? "On" : "Off",
+                onAction: () =>
+                  updateTierListOptions(selectedChart.id, (options) => {
+                    options.wrapRows = !(options.wrapRows ?? true);
+                  }),
+              },
+            ],
           },
         ]
       : []),

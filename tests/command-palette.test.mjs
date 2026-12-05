@@ -350,3 +350,76 @@ test("collage commands follow the selected chart type", async (t) => {
     /Off/,
   );
 });
+
+test("wrap rows command follows the tier list, persists, and stays in sync with the sidebar", async (t) => {
+  const page = await openEditor(t);
+  const collageBefore = await collageOptions(page);
+  await openPalette(page);
+  const wrap = page.getByRole("menuitem", { name: /^Toggle wrap rows/ });
+  assert.equal(await wrap.count(), 0);
+  await page
+    .getByRole("menuitem", { name: "Switch to Favorite artists", exact: true })
+    .click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await openPalette(page);
+  await page
+    .getByRole("group", { name: "Tier list options", exact: true })
+    .waitFor();
+  assert.match(await wrap.innerText(), /On/);
+  await search(page).fill("wrap rows");
+  await search(page).press("Enter");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal((await collageOptions(page, "artists")).wrapRows, false);
+  assert.equal(
+    await page
+      .getByRole("switch", { name: "Wrap rows", exact: true })
+      .isChecked(),
+    false,
+  );
+  assert.deepEqual(await collageOptions(page), collageBefore);
+
+  await page.reload();
+  await openPalette(page);
+  assert.match(await wrap.innerText(), /Off/);
+  await wrap.click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal((await collageOptions(page, "artists")).wrapRows, true);
+  assert.equal(
+    await page
+      .getByRole("switch", { name: "Wrap rows", exact: true })
+      .isChecked(),
+    true,
+  );
+  await page
+    .getByRole("switch", { name: "Wrap rows", exact: true })
+    .press("Space");
+  await openPalette(page);
+  assert.match(await wrap.innerText(), /Off/);
+  await page
+    .getByRole("menuitem", { name: "Switch to Café favorites", exact: true })
+    .click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await openPalette(page);
+  assert.equal(await wrap.count(), 0);
+});
+
+test("wrap rows command treats a missing saved option as enabled", async (t) => {
+  const page = await openEditor(t);
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("charts"));
+    delete data.state.charts.find((chart) => chart.id === "artists").options
+      .wrapRows;
+    data.state.selectedChartId = "artists";
+    localStorage.setItem("charts", JSON.stringify(data));
+  });
+  await page.reload();
+  await openPalette(page);
+  await search(page).fill("wrap rows");
+  assert.match(
+    await page.getByRole("menuitem", { name: /^Toggle wrap rows/ }).innerText(),
+    /On/,
+  );
+  await search(page).press("Enter");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal((await collageOptions(page, "artists")).wrapRows, false);
+});
