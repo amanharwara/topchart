@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "prettify": "prettier --write src/",
     "test:keyboard": "node --test tests/keyboard-moves.test.mjs",
-    "test:storage": "node --test tests/storage-settings.test.mjs"
+    "test:storage": "node --test tests/storage-settings.test.mjs",
+    "test:commands": "node --test tests/command-palette.test.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

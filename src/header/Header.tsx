@@ -17,6 +17,8 @@ import KofiIcon from "../icons/KofiIcon";
 import { ImportExportMenu } from "./ImportExportMenu";
 import { MenuTrigger } from "react-aria-components";
 import { Menu, MenuItem } from "../components/Menu";
+import CommandPalette from "../commands/CommandPalette";
+import { useCommandGroups } from "../commands/useCommandGroups";
 
 function reportIssue() {
   window.open("https://github.com/amanharwara/topchart/issues", "_blank");
@@ -93,6 +95,7 @@ const MobileHamburgerMenu = () => {
 };
 
 const Header = () => {
+  const commandGroups = useCommandGroups();
   const setIsDownloading = useSetIsDownloading();
   const setSettingsModalOpen = useSetSettingsModalOpen();
 
@@ -128,6 +131,7 @@ const Header = () => {
         Topchart
       </div>
       <div className="flex items-center gap-2">
+        <CommandPalette groups={commandGroups} />
         <Button icon={DownloadIcon} onClick={downloadChart}>
           Download
         </Button>
