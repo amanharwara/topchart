@@ -1,3 +1,4 @@
+import { useDndContext } from "@dnd-kit/core";
 import type { ReactNode } from "react";
 
 function Key({ children }: { children: ReactNode }) {
@@ -13,6 +14,8 @@ export default function KeyboardShortcutHints({
 }: {
   canNavigateCells: boolean;
 }) {
+  const { active } = useDndContext();
+
   return (
     <aside
       aria-label="Canvas keyboard shortcuts"
@@ -37,10 +40,12 @@ export default function KeyboardShortcutHints({
           </span>
           {canNavigateCells ? "Navigate / move" : "Move"}
         </li>
-        <li className="flex items-center gap-1.5 whitespace-nowrap">
-          <Key>Esc</Key>
-          Cancel
-        </li>
+        {active && (
+          <li className="flex items-center gap-1.5 whitespace-nowrap">
+            <Key>Esc</Key>
+            Cancel
+          </li>
+        )}
       </ul>
     </aside>
   );
