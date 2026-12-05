@@ -3,11 +3,76 @@ import SettingsIcon from "../icons/SettingsIcon";
 import { useDarkMode, useSetDarkMode } from "../stores/settings";
 import {
   EnabledChartTypes,
+  isMusicCollageChart,
   setSelectedChartId,
+  setSelectedMusicCollageProperty,
+  type MusicCollage,
   useChartsList,
   useSelectedChart,
 } from "../stores/charts";
-import type { CommandGroup } from "./CommandPalette";
+import type { Command, CommandGroup } from "./CommandPalette";
+
+type CollageToggleProperty =
+  | "showChartTitle"
+  | "showTitles"
+  | "positionTitlesBelowCover"
+  | "allowEditingTitles"
+  | "groupTitles";
+
+function getCollageCommands(options: MusicCollage): Command[] {
+  const toggle = (
+    property: CollageToggleProperty,
+    label: string,
+    description: string,
+    disabledReason?: string,
+  ): Command => {
+    const enabled = options[property] ?? property === "groupTitles";
+    return {
+      id: `collage:toggle-${property}`,
+      label,
+      description: disabledReason ?? description,
+      keywords: ["collage", "settings", "show", "hide"],
+      icon: SettingsIcon,
+      badge: enabled ? "On" : "Off",
+      isDisabled: Boolean(disabledReason),
+      onAction: () => setSelectedMusicCollageProperty(property, !enabled),
+    };
+  };
+
+  const titlesRequired = options.showTitles
+    ? undefined
+    : "Show album titles to use this setting.";
+
+  return [
+    toggle(
+      "showChartTitle",
+      "Toggle chart title",
+      "Show or hide the chart title.",
+    ),
+    toggle("showTitles", "Toggle album titles", "Show or hide album titles."),
+    toggle(
+      "positionTitlesBelowCover",
+      "Toggle album titles below cover",
+      "Position album titles below their covers.",
+      titlesRequired,
+    ),
+    toggle(
+      "allowEditingTitles",
+      "Toggle album title editing",
+      "Allow editing album titles on the collage.",
+      titlesRequired,
+    ),
+    toggle(
+      "groupTitles",
+      "Toggle grouped album titles",
+      "Group album titles beside the collage.",
+      titlesRequired ??
+        (options.positionTitlesBelowCover
+          ? "Move album titles away from below covers to use this setting."
+          : undefined),
+    ),
+  ];
+}
 
 // Register application commands here; the palette only renders and runs them.
 export function useCommandGroups(): CommandGroup[] {
@@ -30,6 +95,15 @@ export function useCommandGroups(): CommandGroup[] {
         onAction: () => setSelectedChartId(chart.id),
       })),
     },
+    ...(isMusicCollageChart(selectedChart)
+      ? [
+          {
+            id: "collage-options",
+            label: "Collage options",
+            commands: getCollageCommands(selectedChart.options),
+          },
+        ]
+      : []),
     {
       id: "appearance",
       label: "Appearance",

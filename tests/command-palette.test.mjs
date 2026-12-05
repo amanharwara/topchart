@@ -96,7 +96,7 @@ test("generic command UI groups and runs chart commands with the keyboard", asyn
     await search(page).evaluate((input) => document.activeElement === input),
     true,
   );
-  assert.equal(await commands(page).count(), 4);
+  assert.equal(await commands(page).count(), 9);
   await search(page).fill("  TIER  ");
   await page
     .getByRole("menuitem", { name: "Switch to Favorite artists", exact: true })
@@ -206,4 +206,147 @@ test("theme command toggles dark mode and persists the existing setting", async 
     true,
   );
   assert.equal(await selectedId(page), "evening");
+});
+
+const collageOptions = (page, chartId = "evening") =>
+  page.evaluate(
+    (id) =>
+      JSON.parse(localStorage.getItem("charts")).state.charts.find(
+        (chart) => chart.id === id,
+      ).options,
+    chartId,
+  );
+const collageCommand = (page, label) =>
+  page.getByRole("menuitem", { name: new RegExp(`^${label}\\s*,`) });
+
+test("collage commands update the options panel, persist, and leave other charts alone", async (t) => {
+  const page = await openEditor(t);
+  const otherOptions = await collageOptions(page, "cafe");
+  const toggles = [
+    ["showChartTitle", "Toggle chart title", "Show chart title"],
+    ["showTitles", "Toggle album titles", "Show album titles"],
+    [
+      "positionTitlesBelowCover",
+      "Toggle album titles below cover",
+      "Position album titles below cover",
+    ],
+    [
+      "positionTitlesBelowCover",
+      "Toggle album titles below cover",
+      "Position album titles below cover",
+    ],
+    [
+      "allowEditingTitles",
+      "Toggle album title editing",
+      "Allow editing titles",
+    ],
+    ["groupTitles", "Toggle grouped album titles", "Group titles"],
+  ];
+  for (const [property, label, switchLabel] of toggles) {
+    const before = (await collageOptions(page))[property];
+    await openPalette(page);
+    await search(page).fill(label);
+    const command = collageCommand(page, label);
+    await command.waitFor();
+    assert.equal(await command.getAttribute("aria-disabled"), null);
+    assert.match(
+      await command.innerText(),
+      new RegExp(`\\b${before ? "On" : "Off"}\\b`),
+    );
+    await command.click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.equal((await collageOptions(page))[property], !before);
+    assert.equal(
+      await page
+        .getByRole("switch", { name: switchLabel, exact: true })
+        .isChecked(),
+      !before,
+    );
+  }
+  const changedOptions = await collageOptions(page);
+  await page.reload();
+  await page.locator("[data-chart-preview]").waitFor();
+  assert.deepEqual(await collageOptions(page), changedOptions);
+  assert.deepEqual(await collageOptions(page, "cafe"), otherOptions);
+  assert.equal(await selectedId(page), "evening");
+});
+
+test("collage commands respect album-title dependencies and track sidebar changes", async (t) => {
+  const page = await openEditor(t);
+  const dependentLabels = [
+    "Toggle album titles below cover",
+    "Toggle album title editing",
+    "Toggle grouped album titles",
+  ];
+  await openPalette(page);
+  for (const label of dependentLabels) {
+    assert.equal(
+      await collageCommand(page, label).getAttribute("aria-disabled"),
+      "true",
+    );
+    assert.match(
+      await collageCommand(page, label).innerText(),
+      /Show album titles to use this setting/,
+    );
+  }
+  await search(page).fill("Toggle album title editing");
+  await search(page).press("Enter");
+  assert.equal((await collageOptions(page)).allowEditingTitles, false);
+  assert.equal(await search(page).isVisible(), true);
+  await search(page).press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+
+  await page
+    .getByRole("switch", { name: "Show album titles", exact: true })
+    .press("Space");
+  await openPalette(page);
+  for (const label of dependentLabels) {
+    assert.equal(
+      await collageCommand(page, label).getAttribute("aria-disabled"),
+      null,
+    );
+  }
+  await search(page).fill("Toggle album titles below cover");
+  await search(page).press("Enter");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal((await collageOptions(page)).positionTitlesBelowCover, true);
+  await openPalette(page);
+  assert.equal(
+    await collageCommand(page, "Toggle grouped album titles").getAttribute(
+      "aria-disabled",
+    ),
+    "true",
+  );
+  assert.equal(
+    await collageCommand(page, "Toggle album title editing").getAttribute(
+      "aria-disabled",
+    ),
+    null,
+  );
+});
+
+test("collage commands follow the selected chart type", async (t) => {
+  const page = await openEditor(t);
+  await openPalette(page);
+  const group = page.getByRole("group", {
+    name: "Collage options",
+    exact: true,
+  });
+  assert.equal(await group.getByRole("menuitem").count(), 5);
+  await page
+    .getByRole("menuitem", { name: "Switch to Favorite artists", exact: true })
+    .click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await openPalette(page);
+  assert.equal(await group.count(), 0);
+  await page
+    .getByRole("menuitem", { name: "Switch to Café favorites", exact: true })
+    .click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await openPalette(page);
+  assert.equal(await group.getByRole("menuitem").count(), 5);
+  assert.match(
+    await collageCommand(page, "Toggle chart title").innerText(),
+    /Off/,
+  );
 });
