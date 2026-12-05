@@ -30,7 +30,7 @@ async function openSettings(t) {
   await page
     .getByRole("button", { name: "App settings", exact: true })
     .waitFor();
-  await page.evaluate(async () => {
+  const expectedManualBytes = await page.evaluate(async () => {
     localStorage.setItem(
       "settings",
       JSON.stringify({ state: { darkMode: false }, version: 0 }),
@@ -83,6 +83,11 @@ async function openSettings(t) {
         tx.onerror = () => reject(tx.error);
       };
     });
+    return ["charts", "recents", "settings"].reduce(
+      (bytes, key) =>
+        bytes + (key.length + localStorage.getItem(key).length) * 2,
+      (key.length + value.length) * 2,
+    );
   });
   await page.reload();
   await page.getByRole("button", { name: "App settings", exact: true }).click();
@@ -92,7 +97,7 @@ async function openSettings(t) {
     await settings.getByRole("status").textContent(),
     /^Estimated storage used: \d+(\.\d+)? (B|KB|MB|GB|TB)$/,
   );
-  return { page, settings };
+  return { page, settings, expectedManualBytes };
 }
 
 async function savedData(page) {
@@ -159,36 +164,51 @@ test("cancel and Escape preserve all data", async (t) => {
 for (const [mode, expected] of [
   ["usage", "Estimated storage used: 1.5 MB"],
   ["zero", "Estimated storage used: 0 B"],
-  ["missing-usage", "Storage usage unavailable"],
-  ["unsupported", "Storage usage unavailable"],
-  ["rejected", "Storage usage unavailable"],
+  ["missing-usage", null],
+  ["unsupported", null],
+  ["no-storage-manager", null],
+  ["rejected", null],
+  ["both-fail", "Storage usage unavailable"],
 ]) {
   test(`browser storage estimate: ${mode}`, async (t) => {
-    const { page, settings } = await openSettings(t);
+    const { page, settings, expectedManualBytes } = await openSettings(t);
     await settings
       .getByRole("button", { name: "Close dialog", exact: true })
       .click();
     await page.evaluate((mode) => {
+      if (mode === "no-storage-manager") {
+        Object.defineProperty(navigator, "storage", { value: undefined });
+        return;
+      }
       Object.defineProperty(navigator.storage, "estimate", {
         configurable: true,
         value:
           mode === "unsupported"
             ? undefined
             : async () => {
-                if (mode === "rejected") throw new Error("Storage unavailable");
+                if (mode === "rejected" || mode === "both-fail")
+                  throw new Error("Storage unavailable");
                 if (mode === "missing-usage") return {};
                 return { usage: mode === "zero" ? 0 : 1572864 };
               },
       });
-      // Reporting usage should not open or scan the image database.
-      indexedDB.open = () => {
-        throw new Error("Unexpected database access");
-      };
+      if (mode === "usage" || mode === "zero" || mode === "both-fail") {
+        // A successful browser estimate should not scan the image database.
+        indexedDB.open = () => {
+          throw new Error("Database unavailable");
+        };
+      }
     }, mode);
     await page
       .getByRole("button", { name: "App settings", exact: true })
       .click();
-    await settings.getByText(expected, { exact: true }).waitFor();
+    await settings
+      .getByText(
+        expected ??
+          `Estimated storage used: ${(expectedManualBytes / 1024).toFixed(1)} KB`,
+        { exact: true },
+      )
+      .waitFor();
     assert.equal(
       await settings
         .getByRole("button", { name: "Clear storage", exact: true })

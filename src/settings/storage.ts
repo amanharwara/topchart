@@ -1,13 +1,21 @@
-import { clearImagesFromDB } from "../stores/imageDB";
+import { clearImagesFromDB, getImageStorageUsage } from "../stores/imageDB";
 
 const storageKeys = ["charts", "recents", "settings"] as const;
 
 export async function getStorageUsage() {
-  const estimate = await navigator.storage?.estimate?.();
-  if (estimate?.usage === undefined) {
-    throw new Error("Storage usage unavailable");
+  try {
+    const estimate = await navigator.storage?.estimate?.();
+    if (estimate?.usage !== undefined) return estimate.usage;
+  } catch {
+    // Fall back to counting Topchart's saved data if the browser estimate fails.
   }
-  return estimate.usage;
+
+  let bytes = await getImageStorageUsage();
+  for (const key of storageKeys) {
+    const value = localStorage.getItem(key);
+    if (value !== null) bytes += (key.length + value.length) * 2;
+  }
+  return bytes;
 }
 
 export async function clearStorage() {

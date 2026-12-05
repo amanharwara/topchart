@@ -47,3 +47,19 @@ export const clearImagesFromDB = async () => {
     db.close();
   }
 };
+
+// Estimate saved UTF-16 strings, excluding database overhead and compression.
+export const getImageStorageUsage = async () => {
+  const db = await imageDB();
+  try {
+    let bytes = 0;
+    let cursor = await db.transaction("images").store.openCursor();
+    while (cursor) {
+      bytes += (cursor.key.length + cursor.value.length) * 2;
+      cursor = await cursor.continue();
+    }
+    return bytes;
+  } finally {
+    db.close();
+  }
+};
