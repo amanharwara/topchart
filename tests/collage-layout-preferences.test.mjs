@@ -64,6 +64,16 @@ test("favourites are separate keyboard controls, grouped first, filtered, and pe
   await closeLayouts(page);
   const original = await collageOptions(page);
   const favouriteGrid = button(page, "Favourite Grid");
+  assert.equal((await favouriteGrid.innerText()).trim(), "Favourite");
+  const defaultGrid = button(page, "Set Grid as default layout");
+  assert.equal(
+    await favouriteGrid.evaluate(
+      (fav, def) =>
+        Boolean(fav.compareDocumentPosition(def) & Node.DOCUMENT_POSITION_FOLLOWING),
+      await defaultGrid.elementHandle(),
+    ),
+    true,
+  );
   await favouriteGrid.focus();
   await favouriteGrid.press("Space");
   assert.equal(await favouriteGrid.getAttribute("aria-pressed"), "true");

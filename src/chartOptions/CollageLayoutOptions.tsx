@@ -5,7 +5,6 @@ import Input from "../components/Input";
 import { Modal } from "../components/Modal";
 import CollageLayoutSelect from "./CollageLayoutSelect";
 import { ToggleButton } from "react-aria-components";
-import { Tooltip } from "../components/Tooltip";
 import StarIcon from "../icons/StarIcon";
 import { useCollageLayoutPreferences } from "../stores/collageLayoutPreferences";
 import {
@@ -374,39 +373,34 @@ export default function CollageLayoutOptions() {
         {` · ${layout.slots.length} cover slots`}
       </p>
       <div className="flex flex-wrap gap-2">
-        <div className="flex gap-2">
-          <Button
-            aria-label={`Set ${label} as default layout`}
-            isDisabled={isDefault}
-            onClick={() => {
-              setDefaultLayout(active, custom);
-              setAnnouncement(
-                `${label} is now the default layout for new collage charts.`,
-              );
-            }}
-          >
-            {isDefault ? "Default layout" : "Set as default"}
-          </Button>
-          <Tooltip
-            content={isFavourite ? "Remove from favourites" : "Add to favourites"}
-          >
-            <ToggleButton
-              aria-label={`Favourite ${label}`}
-              isSelected={isFavourite}
-              onChange={() => {
-                toggleFavourite(active);
-                setAnnouncement(
-                  `${label} ${isFavourite ? "removed from" : "added to"} favourites.`,
-                );
-              }}
-              className="flex shrink-0 items-center justify-center rounded border border-slate-400 bg-white px-3 text-slate-500 data-[selected]:text-amber-600 dark:border-slate-600 dark:bg-gray-800 dark:text-slate-300 dark:data-[selected]:text-amber-400"
-            >
-              <StarIcon
-                className={`h-5 w-5 ${isFavourite ? "fill-current" : ""}`}
-              />
-            </ToggleButton>
-          </Tooltip>
-        </div>
+        <ToggleButton
+          aria-label={`Favourite ${label}`}
+          isSelected={isFavourite}
+          onChange={() => {
+            toggleFavourite(active);
+            setAnnouncement(
+              `${label} ${isFavourite ? "removed from" : "added to"} favourites.`,
+            );
+          }}
+          className="flex items-center gap-1.5 rounded border border-solid border-slate-300 bg-white px-2 py-1.5 text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 data-[pressed]:bg-blue-100 data-[selected]:border-amber-400 data-[selected]:bg-amber-50 data-[selected]:text-amber-700 data-[selected]:hover:border-amber-400 data-[selected]:hover:bg-amber-100 data-[selected]:hover:text-amber-800 dark:border-slate-600 dark:bg-transparent dark:text-white dark:focus:bg-slate-600 dark:focus:text-white dark:hover:border-slate-600 dark:hover:bg-slate-600 dark:hover:text-white dark:data-[pressed]:bg-slate-700 dark:data-[selected]:border-amber-500/60 dark:data-[selected]:bg-amber-950/40 dark:data-[selected]:text-amber-300 dark:data-[selected]:hover:border-amber-400 dark:data-[selected]:hover:bg-amber-950/70 dark:data-[selected]:hover:text-amber-200"
+        >
+          <StarIcon
+            className={`h-4 w-4 ${isFavourite ? "fill-current text-amber-500 dark:text-amber-400" : ""}`}
+          />
+          <span className="text-xs font-semibold">Favourite</span>
+        </ToggleButton>
+        <Button
+          aria-label={`Set ${label} as default layout`}
+          isDisabled={isDefault}
+          onClick={() => {
+            setDefaultLayout(active, custom);
+            setAnnouncement(
+              `${label} is now the default layout for new collage charts.`,
+            );
+          }}
+        >
+          {isDefault ? "Default layout" : "Set as default"}
+        </Button>
         <Button isDisabled={isCreateDisabled} onClick={openCreator}>
           Create layout
         </Button>
