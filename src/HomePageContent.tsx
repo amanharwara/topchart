@@ -23,6 +23,7 @@ import {
 import { memo, ReactNode, useCallback, useRef, useState } from "react";
 import AddCoverArt from "./addCoverArt/AddCoverArt";
 import ChartOptionsSection from "./chartOptions/ChartOptionsSection";
+import CollageLayoutCreator from "./chartOptions/CollageLayoutCreator";
 import Spinner from "./components/Spinner";
 import { ToastRegion } from "./components/Toast";
 import Header from "./header/Header";
@@ -362,6 +363,7 @@ const HomePageContent = () => {
           <ChartDragOverlay />
         </DndContext>
       </DragMoveContext.Provider>
+      <CollageLayoutCreator />
       <SettingsModal />
       <ToastRegion />
     </>

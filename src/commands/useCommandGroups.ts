@@ -16,6 +16,7 @@ import {
 } from "../stores/charts";
 import type { Command, CommandGroup } from "./CommandPalette";
 import { getCollageSettingCommands } from "./collageSettingCommands";
+import { useCollageLayoutPreferences } from "../stores/collageLayoutPreferences";
 
 type CollageToggleProperty =
   | "showChartTitle"
@@ -86,6 +87,7 @@ export function useCommandGroups(): CommandGroup[] {
   const darkMode = useDarkMode();
   const setDarkMode = useSetDarkMode();
   const coverArtTab = useCoverArtTab();
+  const layoutPreferences = useCollageLayoutPreferences();
 
   return [
     {
@@ -148,6 +150,7 @@ export function useCommandGroups(): CommandGroup[] {
               ...getCollageSettingCommands(
                 selectedChart.id,
                 selectedChart.options,
+                layoutPreferences,
               ),
             ],
           },

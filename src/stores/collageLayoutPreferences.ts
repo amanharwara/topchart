@@ -20,7 +20,7 @@ const copyLayout = (layout: CustomCollageLayout): CustomCollageLayout => ({
   slots: layout.slots.map((slot) => ({ ...slot })),
 });
 
-interface LayoutPreferences {
+export interface LayoutPreferences {
   favouriteIds: string[];
   defaultLayout: DefaultLayout;
   toggleFavourite: (id: string) => void;

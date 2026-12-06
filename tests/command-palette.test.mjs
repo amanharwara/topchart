@@ -48,7 +48,7 @@ test("generic command UI groups and runs chart commands with the keyboard", asyn
     await search(page).evaluate((input) => document.activeElement === input),
     true,
   );
-  assert.equal(await commands(page).count(), 24);
+  assert.equal(await commands(page).count(), 27);
   await search(page).fill("  TIER  ");
   await page
     .getByRole("menuitem", { name: "Switch to Favorite artists", exact: true })
@@ -331,19 +331,36 @@ test("collage commands follow the selected chart type", async (t) => {
     name: "Collage options",
     exact: true,
   });
-  assert.equal(await group.getByRole("menuitem").count(), 17);
+  assert.equal(await group.getByRole("menuitem").count(), 20);
   await page
     .getByRole("menuitem", { name: "Switch to Favorite artists", exact: true })
     .click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await openPalette(page);
   assert.equal(await group.count(), 0);
+  for (const label of [
+    "Toggle favourite layout",
+    "Set current layout as default",
+  ]) {
+    assert.equal(
+      await page
+        .getByRole("menuitem", { name: new RegExp(`^${label}`) })
+        .count(),
+      0,
+    );
+  }
+  assert.equal(
+    await page
+      .getByRole("menuitem", { name: "Create layout…", exact: true })
+      .count(),
+    0,
+  );
   await page
     .getByRole("menuitem", { name: "Switch to Café favorites", exact: true })
     .click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await openPalette(page);
-  assert.equal(await group.getByRole("menuitem").count(), 17);
+  assert.equal(await group.getByRole("menuitem").count(), 20);
   assert.match(
     await collageCommand(page, "Toggle chart title").innerText(),
     /Off/,
@@ -421,4 +438,205 @@ test("wrap rows command treats a missing saved option as enabled", async (t) => 
   await search(page).press("Enter");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   assert.equal((await collageOptions(page, "artists")).wrapRows, false);
+});
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test(`create layout command opens the shared creator and saves only to the current collage at ${viewport.width}px`, async (t) => {
+    const page = await openEditor(t, viewport);
+    const before = await collageOptions(page);
+    const other = await collageOptions(page, "cafe");
+    const palette = page.getByRole("dialog", {
+      name: "Command palette",
+      exact: true,
+    });
+    const creator = page.getByRole("dialog", {
+      name: "Layout creator",
+      exact: true,
+    });
+    const name = creator.getByRole("textbox", { name: "Layout name" });
+    const openCreator = async () => {
+      await openPalette(page);
+      await search(page).fill("create layout");
+      await search(page).press("Enter");
+      await palette.waitFor({ state: "hidden" });
+      await creator.waitFor();
+      await name.and(page.locator(":focus")).waitFor();
+    };
+    await openCreator();
+    await name.fill("Cancelled draft");
+    await page.keyboard.press("Escape");
+    await creator.waitFor({ state: "hidden" });
+    assert.deepEqual(await collageOptions(page), before);
+
+    await openCreator();
+    assert.equal(await name.inputValue(), "");
+    await name.fill("Palette layout");
+    await creator.getByRole("button", { name: /^Row 1, column 1,/ }).click();
+    await creator.getByRole("button", { name: /^Row 2, column 2,/ }).click();
+    await creator
+      .getByRole("button", { name: "Merge selection", exact: true })
+      .click();
+    await creator
+      .getByRole("button", { name: "Save layout", exact: true })
+      .click();
+    await creator.waitFor({ state: "hidden" });
+    const saved = await collageOptions(page);
+    const layout = saved.customLayouts.find(
+      (layout) => layout.id === saved.layout,
+    );
+    assert.equal(layout.name, "Palette layout");
+    assert.equal(layout.slots.length, 6);
+    assert.deepEqual(saved.items, before.items);
+    assert.deepEqual(await collageOptions(page, "cafe"), other);
+
+    await page.reload();
+    await page.locator("[data-chart-preview]").waitFor();
+    assert.deepEqual(await collageOptions(page), saved);
+    await openPalette(page);
+    await search(page).fill("Set collage layout");
+    await search(page).press("Enter");
+    await page
+      .getByRole("menuitemradio", {
+        name: "Palette layout",
+        exact: true,
+        checked: true,
+      })
+      .waitFor();
+
+    await page.keyboard.press("Escape");
+    await search(page).fill("set as default");
+    const defaultCommand = page.getByRole("menuitem", {
+      name: /^Set current layout as default/,
+    });
+    assert.equal(await defaultCommand.getAttribute("aria-disabled"), null);
+    await search(page).press("Enter");
+    await palette.waitFor({ state: "hidden" });
+    await page.reload();
+    await page.locator("[data-chart-preview]").waitFor();
+    await page
+      .getByRole("button", { name: "Add new chart", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Create chart", exact: true })
+      .click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    const created = await collageOptions(page, await selectedId(page));
+    assert.equal(created.layout, layout.id);
+    assert.deepEqual(created.customLayouts, [layout]);
+    assert.deepEqual(await collageOptions(page), saved);
+  });
+}
+
+test("create layout command respects the 50 custom layout limit", async (t) => {
+  const page = await openEditor(t);
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("charts"));
+    const chart = data.state.charts.find(
+      (chart) => chart.id === data.state.selectedChartId,
+    );
+    chart.options.customLayouts = Array.from({ length: 50 }, (_, i) => ({
+      id: `custom-${i}`,
+      name: `Layout ${i + 1}`,
+      rows: 1,
+      columns: 1,
+      slots: [{ row: 0, column: 0, rowSpan: 1, columnSpan: 1 }],
+    }));
+    localStorage.setItem("charts", JSON.stringify(data));
+  });
+  await page.reload();
+  await openPalette(page);
+  await search(page).fill("create layout");
+  const command = page.getByRole("menuitem", {
+    name: "Create layout…",
+    exact: true,
+  });
+  assert.equal(await command.getAttribute("aria-disabled"), "true");
+  await search(page).press("Enter");
+  assert.equal(await search(page).isVisible(), true);
+  assert.equal(
+    await page
+      .getByRole("dialog", { name: "Layout creator", exact: true })
+      .count(),
+    0,
+  );
+  assert.equal((await collageOptions(page)).customLayouts.length, 50);
+});
+
+test("layout favourite and default commands stay in sync with the sidebar and persist", async (t) => {
+  const page = await openEditor(t);
+  const before = await collageOptions(page);
+  const other = await collageOptions(page, "cafe");
+  const favourite = page.getByRole("menuitem", {
+    name: /^Toggle favourite layout/,
+  });
+  const setDefault = page.getByRole("menuitem", {
+    name: /^Set current layout as default/,
+  });
+  const palette = page.getByRole("dialog", {
+    name: "Command palette",
+    exact: true,
+  });
+  await openPalette(page);
+  assert.equal(await setDefault.getAttribute("aria-disabled"), "true");
+  assert.match(await favourite.innerText(), /Off/);
+  await search(page).fill("favorite");
+  await favourite.waitFor();
+  await search(page).fill("Toggle favourite layout");
+  await search(page).press("Enter");
+  await palette.waitFor({ state: "hidden" });
+  const sidebarFavourite = page.getByRole("button", {
+    name: "Favourite Grid",
+    exact: true,
+  });
+  assert.equal(await sidebarFavourite.getAttribute("aria-pressed"), "true");
+  await page.reload();
+  await openPalette(page);
+  assert.match(await favourite.innerText(), /On/);
+  await favourite.click();
+  await palette.waitFor({ state: "hidden" });
+  assert.equal(await sidebarFavourite.getAttribute("aria-pressed"), "false");
+  await sidebarFavourite.click();
+  await openPalette(page);
+  assert.match(await favourite.innerText(), /On/);
+  await search(page).press("Escape");
+  await palette.waitFor({ state: "hidden" });
+
+  await page.getByRole("button", { name: /Collage layout$/ }).click();
+  await page.getByRole("option", { name: "Mosaic", exact: true }).click();
+  const mosaic = await collageOptions(page);
+  await openPalette(page);
+  assert.match(await favourite.innerText(), /Off/);
+  assert.match(await favourite.innerText(), /Add Mosaic/);
+  assert.match(await setDefault.innerText(), /Mosaic/);
+  assert.equal(await setDefault.getAttribute("aria-disabled"), null);
+  await setDefault.click();
+  await palette.waitFor({ state: "hidden" });
+  assert.equal(
+    await page
+      .getByRole("button", {
+        name: "Set Mosaic as default layout",
+        exact: true,
+      })
+      .isDisabled(),
+    true,
+  );
+  await page.reload();
+  await openPalette(page);
+  assert.match(await setDefault.innerText(), /Default/);
+  assert.equal(await setDefault.getAttribute("aria-disabled"), "true");
+  await search(page).press("Escape");
+  await palette.waitFor({ state: "hidden" });
+  await page
+    .getByRole("button", { name: "Add new chart", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Create chart", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  const created = await collageOptions(page, await selectedId(page));
+  assert.equal(created.layout, "mosaic");
+  assert.deepEqual(await collageOptions(page), mosaic);
+  assert.deepEqual(mosaic.items, before.items);
+  assert.deepEqual(await collageOptions(page, "cafe"), other);
 });

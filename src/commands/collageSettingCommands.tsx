@@ -1,4 +1,7 @@
+import { openCollageLayoutCreator } from "../stores/collageLayoutCreator";
 import SettingsIcon from "../icons/SettingsIcon";
+import StarIcon from "../icons/StarIcon";
+import type { LayoutPreferences } from "../stores/collageLayoutPreferences";
 import { type MusicCollage, updateMusicCollageOptions } from "../stores/charts";
 import {
   BackgroundImageEditor,
@@ -21,8 +24,18 @@ type ChoiceProperty =
 export function getCollageSettingCommands(
   chartId: string,
   options: MusicCollage,
+  preferences: LayoutPreferences,
 ): Command[] {
-  const layoutId = getCollagePresetId(options.layout);
+  const customLayout = options.customLayouts?.find(
+    (layout) => layout.id === options.layout,
+  );
+  const preset = collagePresets.find(
+    (preset) => preset.value === getCollagePresetId(options.layout),
+  );
+  const layoutId = customLayout?.id ?? preset?.value ?? "grid";
+  const layoutName = customLayout?.name ?? preset?.label ?? "Grid";
+  const isFavourite = preferences.favouriteIds.includes(layoutId);
+  const isDefault = preferences.defaultLayout.id === layoutId;
   const layout = getCollageLayout(options);
   const id = (property: string) => `collage:${chartId}:set-${property}`;
   const info = (property: string, label: string, badge: string) => ({
@@ -70,14 +83,7 @@ export function getCollageSettingCommands(
 
   return [
     {
-      ...info(
-        "layout",
-        "Set collage layout…",
-        collagePresets.find((preset) => preset.value === layoutId)?.label ??
-          options.customLayouts?.find((layout) => layout.id === options.layout)
-            ?.name ??
-          "Grid",
-      ),
+      ...info("layout", "Set collage layout…", layoutName),
       kind: "choice",
       value: layoutId,
       choices: [
@@ -94,6 +100,34 @@ export function getCollageSettingCommands(
         updateMusicCollageOptions(chartId, (collage) =>
           applyCollageLayout(collage, id),
         ),
+    },
+    {
+      id: `collage:${chartId}:toggle-favourite-layout`,
+      label: "Toggle favourite layout",
+      description: `${isFavourite ? "Remove" : "Add"} ${layoutName} ${isFavourite ? "from" : "to"} your favourites.`,
+      keywords: ["collage", "layout", "favourite", "favorite", "star"],
+      icon: StarIcon,
+      badge: isFavourite ? "On" : "Off",
+      onAction: () => preferences.toggleFavourite(layoutId),
+    },
+    {
+      id: `collage:${chartId}:set-default-layout`,
+      label: "Set current layout as default",
+      description: `Use ${layoutName} for new collage charts.`,
+      keywords: ["collage", "layout", "default", "set as default"],
+      icon: SettingsIcon,
+      badge: isDefault ? "Default" : layoutName,
+      isDisabled: isDefault,
+      onAction: () => preferences.setDefaultLayout(layoutId, customLayout),
+    },
+    {
+      id: `collage:${chartId}:create-layout`,
+      label: "Create layout…",
+      description: "Create a custom collage layout.",
+      keywords: ["collage", "layout", "custom", "new"],
+      icon: SettingsIcon,
+      isDisabled: (options.customLayouts?.length ?? 0) >= 50,
+      onAction: () => openCollageLayoutCreator(chartId, options),
     },
     ...(["rows", "columns"] as const)
       .filter(
