@@ -11,6 +11,22 @@
   color-scheme: dark;
 }
 
+@layer base {
+  /* Font utilities inherit this size so nested control labels stay consistent. */
+  :is(
+    button,
+    .ui-button,
+    [role="button"],
+    [role="radio"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="option"]
+  ) {
+    --control-font-size: 14px;
+    font-size: 14px;
+  }
+}
+
 html,
 body,
 #__next {
@@ -59,12 +75,19 @@ body {
     box-shadow: inset 0 -2px 0 rgb(203 213 225 / 0.08);
   }
 
-  .ui-button:where(:hover:not(:disabled):not([data-disabled]), [data-hovered]:not([data-disabled])) {
+  .ui-button:where(
+    :hover:not(:disabled):not([data-disabled]),
+    [data-hovered]:not([data-disabled])
+  ) {
     @apply border-blue-400/40 bg-blue-50 text-blue-800;
     box-shadow: none;
   }
 
-  .dark .ui-button:where(:hover:not(:disabled):not([data-disabled]), [data-hovered]:not([data-disabled])) {
+  .dark
+    .ui-button:where(
+      :hover:not(:disabled):not([data-disabled]),
+      [data-hovered]:not([data-disabled])
+    ) {
     @apply border-slate-400/40 bg-slate-400/20 text-white;
   }
 
@@ -80,11 +103,18 @@ body {
     box-shadow: inset 0 -2px 0 rgb(147 197 253 / 0.12);
   }
 
-  .ui-button-primary:where(:hover:not(:disabled):not([data-disabled]), [data-hovered]:not([data-disabled])) {
+  .ui-button-primary:where(
+    :hover:not(:disabled):not([data-disabled]),
+    [data-hovered]:not([data-disabled])
+  ) {
     @apply border-blue-700 bg-blue-700 bg-none text-white;
   }
 
-  .dark .ui-button-primary:where(:hover:not(:disabled):not([data-disabled]), [data-hovered]:not([data-disabled])) {
+  .dark
+    .ui-button-primary:where(
+      :hover:not(:disabled):not([data-disabled]),
+      [data-hovered]:not([data-disabled])
+    ) {
     @apply border-blue-300/40 bg-blue-400/25 text-blue-50;
   }
 

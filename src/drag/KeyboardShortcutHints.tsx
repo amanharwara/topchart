@@ -11,8 +11,10 @@ function Key({ children }: { children: ReactNode }) {
 
 export default function KeyboardShortcutHints({
   canNavigateCells,
+  preferredMoveMode,
 }: {
   canNavigateCells: boolean;
+  preferredMoveMode: boolean;
 }) {
   const { active } = useDndContext();
 
@@ -38,7 +40,17 @@ export default function KeyboardShortcutHints({
           <span aria-label="Arrow keys">
             <Key>← ↑ ↓ →</Key>
           </span>
-          {canNavigateCells ? "Navigate / move" : "Move"}
+          {canNavigateCells
+            ? `Navigate / ${preferredMoveMode ? "move" : "swap"}`
+            : preferredMoveMode
+              ? "Move"
+              : "Choose swap target"}
+        </li>
+        <li className="flex items-center gap-1.5 whitespace-nowrap">
+          <Key>Shift</Key>
+          {preferredMoveMode
+            ? "Hold to swap instead of move"
+            : "Hold to move instead of swap"}
         </li>
         {active && (
           <li className="flex items-center gap-1.5 whitespace-nowrap">

@@ -95,7 +95,7 @@ export default function CollageLayoutSelect({
         id={choice.value}
         textValue={choice.label}
         aria-label={`${choice.label}${choice.isCustom ? " (custom)" : ""}`}
-        className="flex min-w-0 max-w-full cursor-pointer flex-col items-center gap-1 rounded border border-slate-300 p-2 text-center text-xs font-semibold text-slate-500 outline-none data-[selected]:border-blue-500 data-[selected]:bg-blue-50 data-[selected]:text-blue-700 data-[focused]:ring-2 data-[focused]:ring-inset data-[focused]:ring-blue-500 dark:border-slate-600 dark:text-slate-300 dark:data-[selected]:bg-blue-950 dark:data-[selected]:text-blue-200"
+        className="[--control-font-size:12px] flex min-w-0 max-w-full cursor-pointer flex-col items-center gap-1 rounded border border-slate-300 p-2 text-center text-xs font-semibold text-slate-500 outline-none data-[selected]:border-blue-500 data-[selected]:bg-blue-50 data-[selected]:text-blue-700 data-[focused]:ring-2 data-[focused]:ring-inset data-[focused]:ring-blue-500 dark:border-slate-600 dark:text-slate-300 dark:data-[selected]:bg-blue-950 dark:data-[selected]:text-blue-200"
       >
         <LayoutPreview
           layout={getCollageLayout({ ...options, layout: choice.value })}
@@ -135,7 +135,7 @@ export default function CollageLayoutSelect({
       textValue="Create layout"
       aria-label="Create layout"
       isDisabled={isCreateDisabled}
-      className="flex min-w-0 max-w-full cursor-pointer flex-col items-center justify-center gap-1 rounded border border-dashed border-slate-300 p-2 text-center text-xs font-semibold text-slate-500 outline-none hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-700 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[focused]:ring-2 data-[focused]:ring-inset data-[focused]:ring-blue-500 dark:border-slate-600 dark:text-slate-300 dark:hover:border-blue-400 dark:hover:bg-blue-950/50 dark:hover:text-blue-200"
+      className="[--control-font-size:12px] flex min-w-0 max-w-full cursor-pointer flex-col items-center justify-center gap-1 rounded border border-dashed border-slate-300 p-2 text-center text-xs font-semibold text-slate-500 outline-none hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-700 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[focused]:ring-2 data-[focused]:ring-inset data-[focused]:ring-blue-500 dark:border-slate-600 dark:text-slate-300 dark:hover:border-blue-400 dark:hover:bg-blue-950/50 dark:hover:text-blue-200"
     >
       <div className="flex h-16 w-full items-center justify-center">
         <AddIcon className="h-7 w-7" />

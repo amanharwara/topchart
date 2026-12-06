@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 import { nanoid } from "nanoid";
 import { produce } from "immer";
+import { arraySwap } from "@dnd-kit/sortable";
 import { z } from "zod";
 import { CustomCollageLayoutParser } from "../musicCollage/layouts";
 import { applyDefaultCollageLayout } from "./collageLayoutPreferences";
@@ -519,6 +520,13 @@ export const useSetMusicCollageItem = () =>
 export const useMoveMusicCollageItem = () =>
   useChartStore((s) => s.moveMusicCollageItem);
 
+export function swapMusicCollageItems(oldIndex: number, newIndex: number) {
+  updateMusicCollageOptions(getSelectedChart().id, (options) => {
+    if (!options.items[oldIndex] || !options.items[newIndex]) return;
+    options.items = arraySwap(options.items, oldIndex, newIndex);
+  });
+}
+
 export const getMusicCollageItem = (index: number) => {
   const state = useChartStore.getState();
 
@@ -645,5 +653,26 @@ export function moveTierCover(
     const sourceIndex = source.items.findIndex((item) => item.id === itemId);
     const [item] = source.items.splice(sourceIndex, 1);
     target.items.splice(index < 0 ? target.items.length : index, 0, item!);
+  });
+}
+
+export function swapTierCovers(
+  chartId: string,
+  itemId: string,
+  overItemId: string,
+) {
+  updateTiers(chartId, (tiers) => {
+    const source = tiers.find((tier) =>
+      tier.items.some((item) => item.id === itemId),
+    );
+    const target = tiers.find((tier) =>
+      tier.items.some((item) => item.id === overItemId),
+    );
+    if (!source || !target || itemId === overItemId) return;
+    const from = source.items.findIndex((item) => item.id === itemId);
+    const to = target.items.findIndex((item) => item.id === overItemId);
+    const sourceItem = source.items[from]!;
+    source.items[from] = target.items[to]!;
+    target.items[to] = sourceItem;
   });
 }

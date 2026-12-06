@@ -15,6 +15,8 @@ export interface TooltipProps {
   closeDelay?: number;
   offset?: number;
   className?: string;
+  isOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
 }
 
 export function Tooltip({
@@ -25,9 +27,16 @@ export function Tooltip({
   closeDelay,
   offset = 6,
   className,
+  isOpen,
+  onOpenChange,
 }: TooltipProps) {
   return (
-    <TooltipTrigger delay={delay} closeDelay={closeDelay}>
+    <TooltipTrigger
+      delay={delay}
+      closeDelay={closeDelay}
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+    >
       {children}
       <RacTooltip
         placement={placement}

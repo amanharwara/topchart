@@ -1,10 +1,20 @@
 import type { Config } from "tailwindcss";
+import defaultTheme from "tailwindcss/defaultTheme";
 
 export default {
   darkMode: "class",
   content: ["./src/**/*.{html,js,ts,jsx,tsx}"],
   theme: {
     extend: {
+      fontSize: Object.fromEntries(
+        Object.entries(defaultTheme.fontSize).map(([name, [size, options]]) => [
+          name,
+          [`var(--control-font-size, ${size})`, options] as [
+            string,
+            typeof options,
+          ],
+        ]),
+      ),
       fontFamily: {
         sans: [
           "Inter",

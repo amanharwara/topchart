@@ -1,11 +1,13 @@
 import { tierEndId } from "../drag/keyboardDestination";
-import { Fragment, useState } from "react";
-import { useDndContext, useDroppable } from "@dnd-kit/core";
+import { Fragment, useContext, useState } from "react";
 import {
-  rectSortingStrategy,
-  SortableContext,
-  useSortable,
-} from "@dnd-kit/sortable";
+  DragMoveContext,
+  stationarySortingStrategy,
+  swappedIndex,
+} from "../drag/dragMode";
+import SwapDropIndicator from "../drag/SwapDropIndicator";
+import { useDndContext, useDroppable } from "@dnd-kit/core";
+import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useQuery } from "@tanstack/react-query";
 import { parseColor } from "react-aria-components";
@@ -83,19 +85,23 @@ function TierCover({
   chart: TierChart;
 }) {
   const isDownloading = useIsDownloading();
+  const moveMode = useContext(DragMoveContext);
   const image = useTierCoverImage(item.image);
 
   const {
+    active,
     attributes,
     listeners,
     setNodeRef,
     transform,
     transition,
     isDragging,
+    isSorting,
     isOver,
     setActivatorNodeRef,
   } = useSortable({
     id: item.id,
+    getNewIndex: moveMode ? undefined : swappedIndex,
     data: {
       tierId: tier.id,
       itemId: item.id,
@@ -105,18 +111,31 @@ function TierCover({
     },
   });
   const handleId = `tier-cover-${item.id}`;
+  const isSwapTarget =
+    !moveMode &&
+    isOver &&
+    !isDragging &&
+    !!active &&
+    active.data.current?.kind !== "cover-result";
 
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{
+        transform: moveMode ? CSS.Transform.toString(transform) : undefined,
+        transition: moveMode ? transition : undefined,
+      }}
+      data-drag-source={isDragging || undefined}
       className={classNames(
         "relative group h-20 w-20 shrink-0",
         hideOriginal ? "opacity-0" : isDragging && "opacity-40",
         isOver &&
+          !isDragging &&
+          !isSwapTarget &&
           "after:pointer-events-none after:absolute after:inset-0 after:ring-2 after:ring-inset after:ring-blue-500",
       )}
     >
+      {isSwapTarget && <SwapDropIndicator />}
       <button
         type="button"
         id={handleId}
@@ -128,7 +147,7 @@ function TierCover({
       >
         <TierCoverArt image={image} title={item.title} />
       </button>
-      {!isDownloading && !isDragging && (
+      {!isDownloading && !isSorting && (
         <IconButton
           icon={TrashIcon}
           label={`Delete ${item.title || "cover"}`}
@@ -159,6 +178,8 @@ function Tier({
   preview: ReturnType<typeof tierDropPreview>;
   hiddenCoverId?: string;
 }) {
+  const moveMode = useContext(DragMoveContext);
+  const { active } = useDndContext();
   const { setNodeRef, isOver } = useDroppable({
     id: tierEndId(tier.id),
     data: {
@@ -173,7 +194,8 @@ function Tier({
   const brightness =
     (rgb.getChannelValue("red") * 299 +
       rgb.getChannelValue("green") * 587 +
-      rgb.getChannelValue("blue") * 114) / 1000;
+      rgb.getChannelValue("blue") * 114) /
+    1000;
 
   const projectedItems = preview
     ? tier.items.filter((item) => item.id !== preview.itemId)
@@ -222,7 +244,10 @@ function Tier({
             preview && "opacity-0",
           )}
         >
-          <SortableContext items={tier.items} strategy={rectSortingStrategy}>
+          <SortableContext
+            items={tier.items}
+            strategy={stationarySortingStrategy}
+          >
             {tier.items.map((item, index) => (
               <TierCover
                 key={item.id}
@@ -240,8 +265,11 @@ function Tier({
               data-tier-end
               aria-label={`Add cover to ${tier.label || "untitled tier"}`}
               onClick={onAdd}
-              className="flex h-20 w-20 shrink-0 items-center justify-center text-slate-400 hover:text-white focus-visible:text-white"
+              className="relative flex h-20 w-20 shrink-0 items-center justify-center text-slate-400 hover:text-white focus-visible:text-white"
             >
+              {!moveMode && isOver && active?.data.current?.itemId && (
+                <SwapDropIndicator label="Place here" />
+              )}
               <AddIcon className="h-6 w-6" />
             </button>
           )}
@@ -271,7 +299,8 @@ function Tier({
 
 export default function TierList({ chart }: { chart: TierChart }) {
   const { active, over } = useDndContext();
-  const preview = tierDropPreview(active, over);
+  const moveMode = useContext(DragMoveContext);
+  const preview = tierDropPreview(active, over, moveMode);
   const [addingTo, setAddingTo] = useState<TierRow["id"] | null>(null);
   const target = chart.options.tiers.find((tier) => tier.id === addingTo);
   return (
@@ -295,7 +324,7 @@ export default function TierList({ chart }: { chart: TierChart }) {
             tier={tier}
             onAdd={() => setAddingTo(tier.id)}
             preview={preview?.tierId === tier.id ? preview : null}
-            hiddenCoverId={preview?.itemId}
+            hiddenCoverId={moveMode ? preview?.itemId : undefined}
           />
         ))}
       </div>

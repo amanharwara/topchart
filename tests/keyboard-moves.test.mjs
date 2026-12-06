@@ -56,8 +56,13 @@ function collage(rows, columns) {
   };
 }
 
-async function openEditor(t, chart, viewport = { width: 1440, height: 900 }) {
-  const page = await browser.newPage({ viewport });
+async function openEditor(
+  t,
+  chart,
+  viewport = { width: 1440, height: 900 },
+  browserOptions = {},
+) {
+  const page = await browser.newPage({ viewport, ...browserOptions });
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -88,13 +93,228 @@ const savedOptions = (page) =>
 const button = (scope, name) =>
   scope.getByRole("button", { name, exact: true });
 const arrow = { L: "ArrowLeft", R: "ArrowRight", U: "ArrowUp", D: "ArrowDown" };
+const coverRects = (page) =>
+  page.locator('[aria-roledescription="sortable"]').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return { title: node.getAttribute("aria-label"), x, y, width, height };
+    }),
+  );
+const effectiveOpacity = (node) => {
+  let opacity = 1;
+  for (let element = node; element; element = element.parentElement)
+    opacity *= Number(getComputedStyle(element).opacity);
+  return opacity;
+};
+
+async function touchDrag(page, source, destination, moveMode, isTier) {
+  await source.scrollIntoViewIfNeeded();
+  const from = await source.boundingBox();
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: from.x + 12, y: from.y + 12 }],
+    });
+    await page.locator("[data-drag-source]").waitFor();
+    const control = page.getByRole("switch", {
+      name: "Move mode",
+      exact: true,
+    });
+    assert.equal(await control.isDisabled(), true);
+    const to = await destination.boundingBox();
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: to.x + 20, y: to.y + 20 }],
+    });
+    if (!moveMode) await page.locator("[data-swap-target]").waitFor();
+    else if (isTier) await page.locator("[data-tier-insertion]").waitFor();
+    else
+      await page.waitForFunction(
+        (node) => node.classList.contains("ring-blue-700"),
+        await destination.elementHandle(),
+      );
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await page.locator("[data-drag-source]").waitFor({ state: "detached" });
+    assert.equal(await control.isDisabled(), false);
+  } finally {
+    await session.detach();
+  }
+}
+
+test(
+  "floating drag mode tooltip opens on touch hold without toggling",
+  { skip: engine !== chromium },
+  async (t) => {
+    const page = await openEditor(
+      t,
+      collage(2, 2),
+      { width: 390, height: 740 },
+      { hasTouch: true },
+    );
+    const toggle = page.getByRole("switch", { name: "Move mode", exact: true });
+    await toggle.waitFor();
+    const box = await toggle.boundingBox();
+    const session = await page.context().newCDPSession(page);
+    const tooltip = page.getByRole("tooltip", {
+      name: "Drag mode",
+      exact: true,
+    });
+    try {
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+      });
+      await tooltip.waitFor();
+      assert.equal(await toggle.getAttribute("aria-checked"), "false");
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      assert.equal(
+        await toggle.getAttribute("aria-checked"),
+        "false",
+        "Releasing a long press must not change modes",
+      );
+      assert.equal(await tooltip.isVisible(), true);
+      await page.locator("main").tap({ position: { x: 4, y: 4 } });
+      await tooltip.waitFor({ state: "detached" });
+      await toggle.tap();
+      assert.equal(
+        await toggle.getAttribute("aria-checked"),
+        "true",
+        "A short tap still toggles",
+      );
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+      });
+      await tooltip.waitFor();
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchCancel",
+        touchPoints: [],
+      });
+      await tooltip.waitFor({ state: "detached" });
+      assert.equal(await toggle.getAttribute("aria-checked"), "true");
+      await toggle.tap();
+      assert.equal(await toggle.getAttribute("aria-checked"), "false");
+    } finally {
+      await session.detach();
+    }
+  },
+);
+
+for (const isTier of [false, true]) {
+  for (const moveMode of [false, true]) {
+    test(
+      `touch drag mode toggle – ${isTier ? "tier list" : "collage"} ${moveMode ? "Move" : "Swap"}`,
+      { skip: engine !== chromium },
+      async (t) => {
+        const chart = isTier ? tierList([["a", "b", "c"]]) : collage(2, 2);
+        const viewport =
+          isTier && !moveMode
+            ? { width: 1024, height: 900 }
+            : { width: 390, height: 740 };
+        const page = await openEditor(t, chart, viewport, { hasTouch: true });
+        const selected = page.getByRole("switch", {
+          name: "Move mode",
+          exact: true,
+        });
+        await selected.waitFor();
+        assert.equal(
+          await selected.getAttribute("aria-checked"),
+          String(isTier),
+        );
+        if (moveMode !== isTier) await selected.tap();
+        assert.equal(
+          await selected.getAttribute("aria-checked"),
+          String(moveMode),
+        );
+        const buttonBox = await selected.boundingBox();
+        assert.ok(
+          buttonBox.height >= 44 &&
+            buttonBox.width >= 44 &&
+            buttonBox.width <= 128,
+        );
+        const mainBox = await page.locator("main").boundingBox();
+        const chartBox = await page
+          .locator("[data-chart-preview]")
+          .boundingBox();
+        assert.ok(
+          chartBox.y - mainBox.y <= 20,
+          "The floating control reserves no space above the chart",
+        );
+        const source = isTier
+          ? button(page, "a")
+          : page.locator("[data-collage-cell]").nth(0);
+        const destination = isTier
+          ? button(page, "c")
+          : page.locator("[data-collage-cell]").nth(2);
+        await touchDrag(page, source, destination, moveMode, isTier);
+        const expected = [
+          ...(isTier ? chart.options.tiers[0].items : chart.options.items),
+        ];
+        if (moveMode) expected.splice(2, 0, ...expected.splice(0, 1));
+        else [expected[0], expected[2]] = [expected[2], expected[0]];
+        const options = await savedOptions(page);
+        assert.deepEqual(
+          isTier ? options.tiers[0].items : options.items,
+          expected,
+        );
+        assert.equal(
+          await selected.getAttribute("aria-checked"),
+          String(moveMode),
+          "Selection survives a drop",
+        );
+        // Repeat without selecting the mode again, returning the cover to the start.
+        await touchDrag(
+          page,
+          isTier
+            ? button(page, "a")
+            : page.locator("[data-collage-cell]").nth(2),
+          isTier
+            ? button(page, expected[0].title)
+            : page.locator("[data-collage-cell]").nth(0),
+          moveMode,
+          isTier,
+        );
+        assert.deepEqual(await savedOptions(page), chart.options);
+        assert.equal(
+          await selected.getAttribute("aria-checked"),
+          String(moveMode),
+        );
+      },
+    );
+  }
+}
+
+test("selected mobile drag mode survives cancellation and Shift temporarily inverts it", async (t) => {
+  const chart = collage(2, 2);
+  const page = await openEditor(t, chart, { width: 390, height: 740 });
+  const selected = page.getByRole("switch", { name: "Move mode", exact: true });
+  await selected.click();
+  const cells = page.locator("[data-collage-cell]");
+  await move(page, cells.first(), "D", { end: "Escape" });
+  assert.deepEqual(await savedOptions(page), chart.options);
+  assert.equal(await selected.getAttribute("aria-checked"), "true");
+  await move(page, cells.first(), "D", { shift: true });
+  const expected = [...chart.options.items];
+  [expected[0], expected[2]] = [expected[2], expected[0]];
+  assert.deepEqual((await savedOptions(page)).items, expected);
+  assert.equal(await selected.getAttribute("aria-checked"), "true");
+});
+
 async function move(
   page,
   source,
   directions,
-  { start = "Space", end = "Enter" } = {},
+  { start = "Space", end = "Enter", shift = false } = {},
 ) {
   await source.focus();
+  if (shift) await page.keyboard.down("Shift");
   await page.keyboard.press(start);
   await page
     .locator('[aria-pressed="true"][aria-roledescription]')
@@ -102,12 +322,224 @@ async function move(
   for (const direction of directions)
     await page.keyboard.press(arrow[direction]);
   await page.keyboard.press(end);
+  if (shift) await page.keyboard.up("Shift");
   await page
     .locator('[aria-pressed="true"][aria-roledescription]')
     .waitFor({ state: "detached" });
 }
 
 const tierRows = ["abc", "d", "", "ef", ""];
+for (const [description, source, keys, expected] of [
+  ["same tier", "a", "RR", ["cba", "d", "", "ef", ""]],
+  ["across tiers", "a", "D", ["dbc", "a", "", "ef", ""]],
+  ["up into an occupied tier", "d", "UR", ["adc", "b", "", "ef", ""]],
+  ["empty tier accepts a move", "d", "D", ["abc", "", "d", "ef", ""]],
+]) {
+  test(`tier list Shift swap – ${description}`, async (t) => {
+    const page = await openEditor(t, tierList(tierRows.map((row) => [...row])));
+    await move(page, button(page, source), keys, { shift: true });
+    assert.deepEqual(
+      (await savedOptions(page)).tiers.map((row) =>
+        row.items.map((item) => item.id).join(""),
+      ),
+      expected,
+    );
+  });
+}
+
+for (const shift of [false, true]) {
+  for (const type of ["collage", "same tier", "across tiers"]) {
+    const shouldMove = type === "collage" ? shift : !shift;
+    test(`pointer ${shift ? "Shift" : "default"} ${shouldMove ? "move" : "swap"} – ${type}`, async (t) => {
+      const isCollage = type === "collage";
+      const across = type === "across tiers";
+      const chart = isCollage
+        ? collage(1, 4)
+        : tierList([
+            ["a", "b", "c"],
+            ["d", "e"],
+          ]);
+      const page = await openEditor(t, chart, { width: 1920, height: 900 });
+      const cells = page.locator("[data-collage-cell]");
+      const source = isCollage ? cells.nth(0) : button(page, "a");
+      const destination = isCollage
+        ? cells.nth(2)
+        : button(page, across ? "e" : "c");
+      const from = await source.boundingBox();
+      const to = await destination.boundingBox();
+      const positionsBefore = await coverRects(page);
+      const optionsBefore = await savedOptions(page);
+      await page.mouse.move(from.x + 12, from.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {
+        steps: 8,
+      });
+      await page
+        .locator('[aria-pressed="true"][aria-roledescription]')
+        .waitFor();
+      // Switching modes after pickup must affect both the preview and drop.
+      if (shift) await page.keyboard.down("Shift");
+      if (!isCollage) {
+        await page.waitForFunction(
+          (move) => !!document.querySelector("[data-tier-insertion]") === move,
+          shouldMove,
+        );
+      }
+      if (!shouldMove) {
+        await (isCollage ? destination : destination.locator(".."))
+          .locator("[data-swap-target]")
+          .waitFor();
+        assert.equal(await page.locator("[data-swap-target]").count(), 1);
+        assert.deepEqual(await coverRects(page), positionsBefore);
+        assert.deepEqual(await savedOptions(page), optionsBefore);
+        const opacity = await source.evaluate(effectiveOpacity);
+        assert.ok(
+          opacity > 0 && opacity < 1,
+          "The dragged cover remains visible but faded at its original position",
+        );
+        assert.equal(await destination.evaluate(effectiveOpacity), 1);
+      } else {
+        assert.equal(await page.locator("[data-swap-target]").count(), 0);
+      }
+      await page.mouse.up();
+      await page.locator("[data-swap-target]").waitFor({ state: "detached" });
+      if (shift) await page.keyboard.up("Shift");
+      const options = await savedOptions(page);
+      if (isCollage) {
+        const expected = [...chart.options.items];
+        if (shift) expected.splice(2, 0, ...expected.splice(0, 1));
+        else [expected[0], expected[2]] = [expected[2], expected[0]];
+        assert.deepEqual(options.items, expected);
+      } else {
+        assert.deepEqual(
+          options.tiers.map((row) => row.items.map((item) => item.id).join("")),
+          across
+            ? shouldMove
+              ? ["bc", "dae"]
+              : ["ebc", "da"]
+            : shouldMove
+              ? ["bca", "de"]
+              : ["cba", "de"],
+        );
+      }
+      await page.reload();
+      await page.locator("[data-chart-preview]").waitFor();
+      assert.deepEqual(await savedOptions(page), options);
+    });
+  }
+}
+
+for (const isTier of [false, true]) {
+  test(`stationary keyboard swap preview – ${isTier ? "tier list" : "featured collage with titles"}`, async (t) => {
+    const chart = isTier
+      ? tierList([
+          ["a", "b", "c"],
+          ["d", "e"],
+        ])
+      : collage(3, 3);
+    if (!isTier)
+      Object.assign(chart.options, {
+        layout: "featured",
+        showTitles: true,
+        positionTitlesBelowCover: true,
+      });
+    const page = await openEditor(t, chart, { width: 1920, height: 900 });
+    const source = isTier
+      ? button(page, "a")
+      : page.locator("[data-collage-cell]").first();
+    const before = await savedOptions(page);
+    const positions = await coverRects(page);
+    await source.focus();
+    if (isTier) await page.keyboard.down("Shift");
+    await page.keyboard.press("Space");
+    assert.equal(await page.locator("[data-swap-target]").count(), 0);
+    await page.keyboard.press("ArrowRight");
+    await page.locator("[data-swap-target]").waitFor();
+    assert.deepEqual(await coverRects(page), positions);
+    assert.deepEqual(await savedOptions(page), before);
+    // Switching modes and returning to swap must restore the fixed positions.
+    if (isTier) await page.keyboard.up("Shift");
+    else await page.keyboard.down("Shift");
+    await page.locator("[data-swap-target]").waitFor({ state: "detached" });
+    if (isTier) await page.keyboard.down("Shift");
+    else await page.keyboard.up("Shift");
+    await page.locator("[data-swap-target]").waitFor();
+    assert.deepEqual(await coverRects(page), positions);
+    await page.keyboard.press("Escape");
+    if (isTier) await page.keyboard.up("Shift");
+    await page.locator("[data-swap-target]").waitFor({ state: "detached" });
+    assert.equal(await page.locator("[data-drag-source]").count(), 0);
+    assert.deepEqual(await coverRects(page), positions);
+    assert.deepEqual(await savedOptions(page), before);
+  });
+}
+
+test("swap mode marks an empty tier without moving existing covers", async (t) => {
+  const page = await openEditor(t, tierList([["a", "b", "c"], []]));
+  const source = button(page, "a");
+  const positions = await coverRects(page);
+  const before = await savedOptions(page);
+  await source.focus();
+  await page.keyboard.down("Shift");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await page.locator("[data-swap-target]").getByText("Place here").waitFor();
+  assert.deepEqual(await coverRects(page), positions);
+  assert.deepEqual(await savedOptions(page), before);
+  assert.ok((await source.evaluate(effectiveOpacity)) > 0);
+  assert.equal(await page.locator("[data-tier-insertion]").count(), 0);
+  await page.keyboard.press("Enter");
+  await page.keyboard.up("Shift");
+  assert.deepEqual(
+    (await savedOptions(page)).tiers.map((row) =>
+      row.items.map((cover) => cover.id),
+    ),
+    [["b", "c"], ["a"]],
+  );
+});
+
+test("releasing Shift before a keyboard drop restores swapping", async (t) => {
+  const chart = collage(1, 4);
+  const page = await openEditor(t, chart);
+  await page.locator("[data-collage-cell]").first().focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.down("Shift");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.up("Shift");
+  await page.keyboard.press("Enter");
+  const expected = [...chart.options.items];
+  [expected[0], expected[2]] = [expected[2], expected[0]];
+  assert.deepEqual((await savedOptions(page)).items, expected);
+});
+
+test("Shift held at keyboard drop inserts the cover", async (t) => {
+  const chart = collage(1, 4);
+  const page = await openEditor(t, chart);
+  await move(page, page.locator("[data-collage-cell]").first(), "RR", {
+    shift: true,
+  });
+  const expected = [...chart.options.items];
+  expected.splice(2, 0, ...expected.splice(0, 1));
+  assert.deepEqual((await savedOptions(page)).items, expected);
+});
+
+test("releasing Shift before a tier drop restores moving", async (t) => {
+  const page = await openEditor(t, tierList([["a", "b", "c"]]));
+  await button(page, "a").focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.down("Shift");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.up("Shift");
+  await page.keyboard.press("Enter");
+  assert.deepEqual((await savedOptions(page)).tiers[0].items, [
+    item("b"),
+    item("c"),
+    item("a"),
+  ]);
+});
+
 for (const [description, source, keys, expected, controls] of [
   ["left boundary", "a", "L", tierRows],
   ["right boundary", "c", "RR", tierRows],
@@ -214,7 +646,7 @@ for (const [description, rows, columns, from, keys, to, controls] of [
     );
     await move(page, cells.nth(from), keys, controls);
     const expected = [...chart.options.items];
-    expected.splice(to, 0, ...expected.splice(from, 1));
+    [expected[from], expected[to]] = [expected[to], expected[from]];
     assert.deepEqual((await savedOptions(page)).items, expected);
     await page.waitForFunction(
       (i) =>
@@ -270,7 +702,7 @@ test("collage focus navigation switches to moving a picked-up cover", async (t) 
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   const expected = [...chart.options.items];
-  expected.splice(4, 0, ...expected.splice(1, 1));
+  [expected[1], expected[4]] = [expected[4], expected[1]];
   assert.deepEqual((await savedOptions(page)).items, expected);
   await page.waitForFunction(
     () => document.activeElement?.getAttribute("data-collage-cell") === "4",
@@ -320,6 +752,10 @@ test("mobile tab navigation reaches the visible chart", async (t) => {
   );
   await button(page, "Chart").press("Enter");
   await button(page, "App settings").focus();
+  await page.keyboard.press("Tab");
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("role") === "switch",
+  );
   await page.keyboard.press("Tab");
   await page.waitForFunction(
     () => document.activeElement?.getAttribute("aria-label") === "one",
@@ -413,6 +849,43 @@ async function sidebarCover(page, tab) {
 
 for (const tab of ["Search", "Link", "Upload"]) {
   for (const type of ["tier list", "collage"]) {
+    test(`${tab} sidebar pointer drop onto ${type}`, async (t) => {
+      const isTier = type === "tier list";
+      const page = await openEditor(
+        t,
+        isTier ? tierList([[], ["existing"]]) : collage(2, 3),
+      );
+      const { handle, image } = await sidebarCover(page, tab);
+      await handle.waitFor();
+      const destination = isTier
+        ? button(page, "existing")
+        : page.locator("[data-collage-cell]").nth(4);
+      const from = await handle.boundingBox();
+      const to = await destination.boundingBox();
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {
+        steps: 10,
+      });
+      await page.locator("[data-drag-preview]").waitFor();
+      await page.mouse.up();
+      await page.waitForFunction(
+        ({ isTier, image }) => {
+          const options = JSON.parse(localStorage.charts).state.charts[0]
+            .options;
+          return (
+            (isTier ? options.tiers[1].items[0] : options.items[4])?.image ===
+            image
+          );
+        },
+        { isTier, image },
+      );
+      const addedCover = isTier
+        ? button(page, (await savedOptions(page)).tiers[1].items[0].title)
+        : destination;
+      await addedCover.locator("img").waitFor();
+    });
+
     test(`${tab} sidebar to ${type} – choose destination, cancel and drop`, async (t) => {
       const isTier = type === "tier list";
       const page = await openEditor(

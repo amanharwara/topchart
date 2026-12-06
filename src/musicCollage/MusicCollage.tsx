@@ -4,7 +4,13 @@ import classNames from "../utils/classNames";
 import IconButton from "../components/IconButton";
 import TrashIcon from "../icons/TrashIcon";
 import EditIcon from "../icons/EditIcon";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
+import {
+  DragMoveContext,
+  stationarySortingStrategy,
+  swappedIndex,
+} from "../drag/dragMode";
+import SwapDropIndicator from "../drag/SwapDropIndicator";
 import EditTitleModal from "./EditTitleModal";
 import { getImageFromDB } from "../stores/imageDB";
 import {
@@ -54,11 +60,13 @@ const CollageItem = ({
   const chart = useSelectedChart();
   const setMusicCollageItem = useSetMusicCollageItem();
   const isDownloading = useIsDownloading();
+  const moveMode = useContext(DragMoveContext);
   const itemRef = useRef<HTMLDivElement>(null);
 
   const position = `row ${slot.row + 1}, column ${slot.column + 1}`;
 
   const {
+    active,
     isDragging,
     isOver,
     isSorting,
@@ -69,6 +77,7 @@ const CollageItem = ({
     transition,
   } = useSortable({
     id: item.id,
+    getNewIndex: moveMode ? undefined : swappedIndex,
     data: {
       title: item.title,
       position,
@@ -81,10 +90,15 @@ const CollageItem = ({
     },
   });
   const dragStyle = {
-    transform: CSSUtils.Transform.toString(transform),
-    transition,
-    willChange: "transform",
+    transform: moveMode ? CSSUtils.Transform.toString(transform) : undefined,
+    transition: moveMode ? transition : undefined,
   };
+  const isSwapTarget =
+    !moveMode &&
+    isOver &&
+    !isDragging &&
+    !!active &&
+    active.data.current?.kind !== "cover-result";
 
   useLayoutEffect(() => {
     const getImage = async () => {
@@ -144,7 +158,7 @@ const CollageItem = ({
       <div
         className={classNames(
           "relative w-full shrink-0 select-none bg-white",
-          isOver && "ring-2 ring-blue-700",
+          isOver && !isDragging && !isSwapTarget && "ring-2 ring-blue-700",
           isDragging && "opacity-40",
         )}
         ref={setNodeRef}
@@ -157,8 +171,10 @@ const CollageItem = ({
         {...attributes}
         {...listeners}
         data-collage-cell={index}
+        data-drag-source={isDragging || undefined}
         aria-label={`${item.title || "Empty cell"}, ${position}`}
       >
+        {isSwapTarget && <SwapDropIndicator />}
         {imageContent && (
           <>
             <div className="absolute top-0 left-0 h-full w-full z-[1]" />
@@ -200,16 +216,18 @@ const CollageItem = ({
           </>
         )}
       </div>
-      {showTitle &&
-        shouldPositionTitleBelowCover &&
-        item.title &&
-        !isDragging && <div className="break-words">{item.title}</div>}
+      {showTitle && shouldPositionTitleBelowCover && item.title && (
+        <div className={classNames("break-words", isDragging && "opacity-40")}>
+          {item.title}
+        </div>
+      )}
     </div>
   );
 };
 
 const MusicCollage = () => {
   const { active } = useDndContext();
+  const moveMode = useContext(DragMoveContext);
   const selectedChart = useSelectedChart();
   const collage = isMusicCollageChart(selectedChart)
     ? selectedChart.options
@@ -295,7 +313,10 @@ const MusicCollage = () => {
     collage.showTitles && hasAnyTitle && !shouldPositionTitlesBelowCover;
 
   return (
-    <SortableContext items={visibleItems} strategy={rectSortingStrategy}>
+    <SortableContext
+      items={visibleItems}
+      strategy={moveMode ? rectSortingStrategy : stationarySortingStrategy}
+    >
       <div
         id="music-collage"
         data-chart-preview

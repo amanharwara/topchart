@@ -1,7 +1,10 @@
 import { DragOverlay, useDndContext } from "@dnd-kit/core";
-import type { CSSProperties } from "react";
+import type { Modifier } from "@dnd-kit/core";
+import { getEventCoordinates } from "@dnd-kit/utilities";
+import { useContext, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import classNames from "../utils/classNames";
+import { DragMoveContext } from "./dragMode";
 
 export type CoverPreview = {
   src?: string;
@@ -10,8 +13,32 @@ export type CoverPreview = {
   showTitle?: boolean;
 };
 
+// Keep the swap thumbnail beside the pointer so the highlighted cover stays visible.
+const offsetSwapPreview: Modifier = ({
+  activatorEvent,
+  activeNodeRect,
+  over,
+  transform,
+}) => {
+  if (!activeNodeRect) return transform;
+  const pointer = activatorEvent && getEventCoordinates(activatorEvent);
+  return {
+    ...transform,
+    x:
+      transform.x +
+      (pointer
+        ? pointer.x - activeNodeRect.left
+        : (over?.rect.width ?? activeNodeRect.width)) +
+      12,
+    y: transform.y + (pointer ? pointer.y - activeNodeRect.top + 12 : 0),
+  };
+};
+
 export default function ChartDragOverlay() {
   const { active, activatorEvent } = useDndContext();
+  const moveMode = useContext(DragMoveContext);
+  const isSwapDrag =
+    !!active && !moveMode && active.data.current?.kind !== "cover-result";
   const cover: CoverPreview | undefined = active?.data.current?.preview;
   const title = active?.data.current?.title;
   const isPointerDraggingTierCover =
@@ -19,7 +46,12 @@ export default function ChartDragOverlay() {
     !(activatorEvent instanceof KeyboardEvent);
 
   return createPortal(
-    <DragOverlay dropAnimation={null} className="pointer-events-none">
+    <DragOverlay
+      dropAnimation={null}
+      className="pointer-events-none"
+      style={isSwapDrag ? { width: 72, height: 72 } : undefined}
+      modifiers={isSwapDrag ? [offsetSwapPreview] : undefined}
+    >
       {cover && (
         <div
           aria-hidden="true"
@@ -29,7 +61,9 @@ export default function ChartDragOverlay() {
             cover.showTitle
               ? "flex h-full items-center gap-3 overflow-hidden rounded bg-slate-800 p-2 text-white shadow-lg"
               : "grid h-full w-full place-items-center overflow-hidden bg-slate-700 text-xs text-white shadow-lg",
-            isPointerDraggingTierCover && "scale-90",
+            isSwapDrag
+              ? "rounded opacity-80 ring-2 ring-white/80"
+              : isPointerDraggingTierCover && "scale-90",
           )}
         >
           {cover.src && (
