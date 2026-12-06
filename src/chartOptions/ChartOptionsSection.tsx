@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import IconButton from "../components/IconButton";
 import { Select } from "../components/Select";
+import { Tooltip } from "../components/Tooltip";
 import AddIcon from "../icons/AddIcon";
 import EditIcon from "../icons/EditIcon";
 import SaveIcon from "../icons/SaveIcon";
@@ -65,7 +66,7 @@ const NewChartModal = ({
               ([value, label]) => ({
                 value,
                 label,
-              })
+              }),
             )}
           />
         </div>
@@ -124,38 +125,44 @@ const CurrentChartOption = () => {
                 label: title,
               }))}
             />
-            <IconButton
-              className="px-2.5"
-              icon={AddIcon}
-              label="Add new chart"
-              onClick={() => {
-                // const id = addNewDefaultChart();
-                // setSelectedChartId(id);
-                setIsCreateModalOpen(true);
-              }}
-            />
-            <IconButton
-              className="px-2.5"
-              icon={EditIcon}
-              label="Edit chart title"
-              onClick={() => {
-                setIsEditingChart(true);
-              }}
-            />
-            <IconButton
-              className="px-2.5"
-              icon={TrashIcon}
-              label="Delete chart"
-              onClick={() => {
-                const shouldDeleteChart = confirm(
-                  `Do you want to delete chart "${selectedChart.title}"?`
-                );
+            <Tooltip content="Add new chart">
+              <IconButton
+                className="px-2.5"
+                icon={AddIcon}
+                label="Add new chart"
+                onClick={() => {
+                  // const id = addNewDefaultChart();
+                  // setSelectedChartId(id);
+                  setIsCreateModalOpen(true);
+                }}
+              />
+            </Tooltip>
+            <Tooltip content="Edit chart title">
+              <IconButton
+                className="px-2.5"
+                icon={EditIcon}
+                label="Edit chart title"
+                onClick={() => {
+                  setIsEditingChart(true);
+                }}
+              />
+            </Tooltip>
+            <Tooltip content="Delete chart">
+              <IconButton
+                className="px-2.5"
+                icon={TrashIcon}
+                label="Delete chart"
+                onClick={() => {
+                  const shouldDeleteChart = confirm(
+                    `Do you want to delete chart "${selectedChart.title}"?`,
+                  );
 
-                if (shouldDeleteChart) {
-                  deleteChart(selectedChart.id);
-                }
-              }}
-            />
+                  if (shouldDeleteChart) {
+                    deleteChart(selectedChart.id);
+                  }
+                }}
+              />
+            </Tooltip>
           </>
         )}
         {isEditingChart && (
@@ -185,12 +192,14 @@ const CurrentChartOption = () => {
                 }
               }}
             />
-            <IconButton
-              type="submit"
-              className="px-2.5"
-              icon={SaveIcon}
-              label={"Save chart title"}
-            />
+            <Tooltip content="Save chart title">
+              <IconButton
+                type="submit"
+                className="px-2.5"
+                icon={SaveIcon}
+                label={"Save chart title"}
+              />
+            </Tooltip>
           </form>
         )}
       </div>
