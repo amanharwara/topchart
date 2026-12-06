@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { before, after, test } from "node:test";
 import { chromium } from "playwright-core";
-import { openEditor, collageOptions } from "./helpers/commandPalette.mjs";
+import {
+  openEditor,
+  collageOptions,
+  chooseLayoutDimension,
+} from "./helpers/commandPalette.mjs";
 
 let browser;
 before(async () => {
@@ -203,9 +207,7 @@ test("custom defaults copy geometry and stay in sync with edits; deletion resets
   await dialog
     .getByRole("textbox", { name: "Layout name" })
     .fill("Updated default");
-  await dialog
-    .getByRole("combobox", { name: "Rows", exact: true })
-    .selectOption("2");
+  await chooseLayoutDimension(page, "Rows", "2");
   await button(dialog, "Save layout").click();
   await dialog.waitFor({ state: "hidden" });
   const updated = (await currentChart(page)).options.customLayouts[0];

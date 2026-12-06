@@ -3,6 +3,7 @@ import { nanoid } from "nanoid";
 import Button from "../components/Button";
 import Input from "../components/Input";
 import { Modal } from "../components/Modal";
+import { Select } from "../components/Select";
 import CollageLayoutSelect from "./CollageLayoutSelect";
 import { ToggleButton } from "react-aria-components";
 import StarIcon from "../icons/StarIcon";
@@ -114,30 +115,27 @@ function LayoutCreator({
         </label>
         <div className="flex gap-3">
           {(["Rows", "Columns"] as const).map((label) => (
-            <label
+            <div
               key={label}
-              className="flex flex-1 flex-col gap-1 text-sm font-semibold"
+              className="flex min-w-0 flex-1 flex-col gap-1"
             >
-              {label}
-              <select
+              <span className="text-sm font-semibold">{label}</span>
+              <Select
                 aria-label={label}
-                className="rounded border border-slate-400 bg-white px-2 py-2 dark:bg-slate-800"
-                value={label === "Rows" ? rows : columns}
-                onChange={(event) => {
-                  const value = Number(event.target.value);
+                value={String(label === "Rows" ? rows : columns)}
+                setValue={(selected) => {
+                  const value = Number(selected);
                   resize(
                     label === "Rows" ? value : rows,
                     label === "Columns" ? value : columns,
                   );
                 }}
-              >
-                {Array.from({ length: 10 }, (_, i) => (
-                  <option key={i} value={i + 1}>
-                    {i + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={Array.from({ length: 10 }, (_, i) => ({
+                  value: String(i + 1),
+                  label: String(i + 1),
+                }))}
+              />
+            </div>
           ))}
         </div>
         <p className="text-sm text-slate-600 dark:text-slate-300">

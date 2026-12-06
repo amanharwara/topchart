@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
-import { openEditor, collageOptions } from "./helpers/commandPalette.mjs";
+import {
+  openEditor,
+  collageOptions,
+  chooseLayoutDimension,
+} from "./helpers/commandPalette.mjs";
 
 let browser;
 before(async () => {
@@ -187,9 +191,7 @@ test("creator merges, splits, undoes, saves multiple layouts and cancels edits",
   await dialog
     .getByRole("textbox", { name: "Layout name" })
     .fill("Second layout");
-  await dialog
-    .getByRole("combobox", { name: "Rows", exact: true })
-    .selectOption("2");
+  await chooseLayoutDimension(page, "Rows", "2");
   await button(dialog, "Save layout").click();
   const second = await collageOptions(page);
   assert.equal(second.customLayouts.length, 2);
@@ -241,22 +243,21 @@ test("creator fits mobile and supports keyboard selection and resizing", async (
     .getByRole("status")
     .filter({ hasText: "6 cover slots" })
     .waitFor();
-  await dialog
-    .getByRole("combobox", { name: "Rows", exact: true })
-    .selectOption("10");
-  await dialog
-    .getByRole("combobox", { name: "Columns", exact: true })
-    .selectOption("1");
+  await chooseLayoutDimension(page, "Rows", "10");
+  await chooseLayoutDimension(page, "Columns", "1");
   const tallGrid = await dialog
     .getByRole("group", { name: "Layout grid" })
     .boundingBox();
   assert.ok(tallGrid.height <= 361);
-  await dialog
-    .getByRole("combobox", { name: "Rows", exact: true })
-    .selectOption("1");
-  await dialog
-    .getByRole("combobox", { name: "Columns", exact: true })
-    .selectOption("1");
+  const rowsSelect = button(dialog, /Rows$/);
+  await rowsSelect.focus();
+  await rowsSelect.press("ArrowDown");
+  await page.getByRole("listbox").waitFor();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await page.getByRole("listbox").waitFor({ state: "hidden" });
+  assert.equal(await rowsSelect.innerText(), "1");
+  await chooseLayoutDimension(page, "Columns", "1");
   await button(dialog, "Save layout").click();
   await dialog.waitFor({ state: "hidden" });
   await button(page, "Chart").click();

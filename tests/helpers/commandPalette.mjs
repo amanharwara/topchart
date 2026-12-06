@@ -70,3 +70,14 @@ export const collageOptions = (page, chartId = "evening") =>
       ).options,
     chartId,
   );
+
+export async function chooseLayoutDimension(page, name, value) {
+  await page
+    .getByRole("dialog", { name: "Layout creator", exact: true })
+    .getByRole("button", { name: new RegExp(`${name}$`) })
+    .click();
+  const list = page.getByRole("listbox");
+  assert.equal(await list.getByRole("option").count(), 10);
+  await list.getByRole("option", { name: value, exact: true }).click();
+  await list.waitFor({ state: "hidden" });
+}
