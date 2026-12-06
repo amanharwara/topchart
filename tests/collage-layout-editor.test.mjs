@@ -172,7 +172,7 @@ test("creator merges, splits, undoes, saves multiple layouts and cancels edits",
     name: "My feature (custom)",
     exact: true,
   });
-  assert.equal(await list.getByRole("option").count(), 5);
+  assert.equal(await list.getByRole("option").count(), 6);
   assert.equal(await firstCard.locator("svg rect").count(), 6);
   assert.equal(await firstCard.getAttribute("aria-selected"), "true");
   await page.keyboard.press("Escape");
@@ -195,7 +195,7 @@ test("creator merges, splits, undoes, saves multiple layouts and cancels edits",
   assert.equal(second.customLayouts.length, 2);
   assert.notEqual(second.customLayouts[0].id, second.customLayouts[1].id);
   await openLayouts(page);
-  assert.equal(await list.getByRole("option").count(), 6);
+  assert.equal(await list.getByRole("option").count(), 7);
   assert.equal(await firstCard.getAttribute("aria-selected"), "false");
   // Preview cards are also usable with the keyboard.
   await filter(page).fill("my FEATURE");
@@ -211,7 +211,7 @@ test("creator merges, splits, undoes, saves multiple layouts and cancels edits",
   await button(page, "Delete layout").click();
   await openLayouts(page);
   assert.equal(await firstCard.count(), 0);
-  assert.equal(await list.getByRole("option").count(), 5);
+  assert.equal(await list.getByRole("option").count(), 6);
   await page.keyboard.press("Escape");
   assert.equal((await collageOptions(page)).layout, "grid");
   assert.deepEqual((await collageOptions(page)).items, original);
@@ -224,6 +224,12 @@ test("creator fits mobile and supports keyboard selection and resizing", async (
   const dialog = creator(page);
   const bounds = await dialog.boundingBox();
   assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 375);
+  const saveBounds = await button(dialog, "Save layout").boundingBox();
+  assert.ok(
+    saveBounds.y >= bounds.y &&
+      saveBounds.y + saveBounds.height <= bounds.y + bounds.height &&
+      saveBounds.y + saveBounds.height <= 667,
+  );
   await dialog.getByRole("textbox", { name: "Layout name" }).fill("Mobile");
   await gridCell(dialog, 1, 1).focus();
   await page.keyboard.press("Enter");
@@ -329,7 +335,7 @@ test("searchable layout select filters names, clears empty results and restores 
     .waitFor();
   await button(page, "Clear layout filter").click();
   assert.equal(await filter(page).inputValue(), "");
-  assert.equal(await gallery(page).getByRole("option").count(), 4);
+  assert.equal(await gallery(page).getByRole("option").count(), 5);
   await filter(page).fill("FEATURED");
   await filter(page).press("ArrowDown");
   await filter(page).press("Enter");
@@ -343,7 +349,7 @@ test("searchable layout select filters names, clears empty results and restores 
   assert.match(await layoutTrigger(page).innerText(), /Featured/);
   await openLayouts(page);
   assert.equal(await filter(page).inputValue(), "");
-  assert.equal(await gallery(page).getByRole("option").count(), 4);
+  assert.equal(await gallery(page).getByRole("option").count(), 5);
   await page.keyboard.press("Escape");
   await gallery(page).waitFor({ state: "hidden" });
   // React Aria restores focus after the popover has unmounted.
@@ -365,6 +371,10 @@ test("layout select fits mobile and filters custom names without accents", async
   await button(dialog, "Save layout").click();
   await dialog.waitFor({ state: "hidden" });
   await openLayouts(page);
+  assert.equal(
+    await filter(page).evaluate((node) => node === document.activeElement),
+    false,
+  );
   const bounds = await gallery(page).boundingBox();
   assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 375);
   assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 667);
@@ -382,4 +392,73 @@ test("layout select fits mobile and filters custom names without accents", async
     .click();
   await gallery(page).waitFor({ state: "hidden" });
   assert.equal((await collageOptions(page)).layout, "mosaic");
+});
+
+test("layout select stays readable on narrow screens, caps wide or long-name widths, and creates layouts from the menu", async (t) => {
+  const page = await openEditor(browser, t, { width: 900, height: 800 });
+  const menu = page.getByRole("dialog", {
+    name: "Collage layout",
+    exact: true,
+  });
+  const triggerBounds = await layoutTrigger(page).boundingBox();
+  await openLayouts(page);
+  const narrowDesktopMenu = await menu.boundingBox();
+  assert.ok(narrowDesktopMenu.width > triggerBounds.width);
+  assert.ok(narrowDesktopMenu.width >= 300 && narrowDesktopMenu.width <= 385);
+  assert.ok(
+    narrowDesktopMenu.x >= 0 &&
+      narrowDesktopMenu.x + narrowDesktopMenu.width <= 900,
+  );
+  const optionBounds = await gallery(page)
+    .getByRole("option", { name: "Centerpiece", exact: true })
+    .boundingBox();
+  assert.ok(optionBounds.width >= 120);
+
+  // Create a custom layout with an 80-character unbroken name from inside the menu.
+  const longName = "A".repeat(80);
+  await gallery(page).getByRole("option", { name: "Create layout", exact: true }).click();
+  await menu.waitFor({ state: "hidden" });
+  const dialog = creator(page);
+  await dialog.waitFor();
+  await dialog.getByRole("textbox", { name: "Layout name" }).fill(longName);
+  await button(dialog, "Save layout").click();
+  await dialog.waitFor({ state: "hidden" });
+
+  await openLayouts(page);
+  const longNameMenu = await menu.boundingBox();
+  assert.ok(longNameMenu.width >= 300 && longNameMenu.width <= 385);
+  const longOption = gallery(page).getByRole("option", {
+    name: `${longName} (custom)`,
+    exact: true,
+  });
+  const longOptionBounds = await longOption.boundingBox();
+  assert.ok(longOptionBounds.width <= 192);
+  const overflows = await longOption.evaluate(
+    (node) => node.scrollWidth > node.clientWidth + 1,
+  );
+  assert.equal(overflows, false);
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden" });
+
+  // On very narrow mobile screens, the menu still stays inside the viewport.
+  await page.setViewportSize({ width: 320, height: 667 });
+  await button(page, "Options").click();
+  await openLayouts(page);
+  const mobileMenu = await menu.boundingBox();
+  assert.ok(mobileMenu.x >= 0 && mobileMenu.x + mobileMenu.width <= 320);
+  assert.equal(
+    await gallery(page)
+      .getByRole("option", { name: "Create layout", exact: true })
+      .isVisible(),
+    true,
+  );
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden" });
+
+  // On very wide screens, the menu respects its maximum width.
+  await page.setViewportSize({ width: 2560, height: 900 });
+  await openLayouts(page);
+  const wideMenu = await menu.boundingBox();
+  assert.ok(wideMenu.width <= 385);
+  await page.keyboard.press("Escape");
 });

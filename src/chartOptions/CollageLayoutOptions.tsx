@@ -81,7 +81,7 @@ function LayoutCreator({
       className="w-[calc(100vw-2rem)] !min-w-0 sm:w-[36rem]"
     >
       <form
-        className="flex flex-col gap-4 overflow-y-auto p-4"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
         onSubmit={(event) => {
           event.preventDefault();
           const result = CustomCollageLayoutParser.safeParse({
@@ -98,7 +98,8 @@ function LayoutCreator({
           onSave(result.data);
         }}
       >
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <label className="flex flex-col gap-1 text-sm font-semibold">
           Layout name
           <Input
             value={name}
@@ -293,7 +294,8 @@ function LayoutCreator({
           Covers fill the numbered slots in order. Covers beyond this layout’s
           capacity stay saved in your chart.
         </p>
-        <div className="flex justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-600">
+        </div>
+        <div className="flex shrink-0 justify-end gap-2 border-t border-slate-200 px-4 py-3 dark:border-slate-600">
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit">Save layout</Button>
         </div>
@@ -337,6 +339,13 @@ export default function CollageLayoutOptions() {
   const label = layouts.find((choice) => choice.value === active)!.label;
   const isFavourite = favouriteIds.includes(active);
   const isDefault = defaultLayout.id === active;
+  const isCreateDisabled = customs.length >= 50;
+  const openCreator = () =>
+    setDraft({
+      ...layout,
+      id: `custom-${nanoid()}`,
+      name: "",
+    });
   return (
     <div className="flex flex-col gap-2.5">
       <div className="text-lg font-semibold">Layout</div>
@@ -350,6 +359,8 @@ export default function CollageLayoutOptions() {
               applyCollageLayout(options, id),
             )
           }
+          onCreateLayout={openCreator}
+          isCreateDisabled={isCreateDisabled}
         />
         <Tooltip
           content={isFavourite ? "Remove from favourites" : "Add to favourites"}
@@ -394,16 +405,7 @@ export default function CollageLayoutOptions() {
         >
           {isDefault ? "Default layout" : "Set as default"}
         </Button>
-        <Button
-          isDisabled={customs.length >= 50}
-          onClick={() =>
-            setDraft({
-              ...layout,
-              id: `custom-${nanoid()}`,
-              name: "",
-            })
-          }
-        >
+        <Button isDisabled={isCreateDisabled} onClick={openCreator}>
           Create layout
         </Button>
         {custom && (

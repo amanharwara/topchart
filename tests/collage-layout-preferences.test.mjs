@@ -78,7 +78,7 @@ test("favourites are separate keyboard controls, grouped first, filtered, and pe
     exact: true,
   });
   await option(favourites, "Grid").waitFor();
-  assert.equal(await list(page).getByRole("option").count(), 4);
+  assert.equal(await list(page).getByRole("option").count(), 5);
   assert.equal(await list(page).locator('[role="option"] button').count(), 0);
   assert.match(
     (await list(page).getByRole("group").first().getAttribute("aria-label")) ??
@@ -93,7 +93,7 @@ test("favourites are separate keyboard controls, grouped first, filtered, and pe
   const beforeDefault = await collageOptions(page);
   await openLayouts(page);
   assert.equal(await favourites.getByRole("option").count(), 2);
-  assert.equal(await list(page).getByRole("option").count(), 4);
+  assert.equal(await list(page).getByRole("option").count(), 5);
   await filter(page).fill("grid");
   await filter(page).press("ArrowDown");
   await filter(page).press("Enter");
@@ -107,7 +107,7 @@ test("favourites are separate keyboard controls, grouped first, filtered, and pe
   await button(page, "Favourite Mosaic").press("Space");
   await openLayouts(page);
   assert.equal(await favourites.count(), 0);
-  assert.equal(await list(page).getByRole("option").count(), 4);
+  assert.equal(await list(page).getByRole("option").count(), 5);
   await closeLayouts(page);
   assert.deepEqual((await collageOptions(page)).items, beforeDefault.items);
 });
