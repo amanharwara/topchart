@@ -27,17 +27,25 @@ import {
 import { CSS as CSSUtils } from "@dnd-kit/utilities";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useDndContext } from "@dnd-kit/core";
+import {
+  adjacentSlot,
+  collageSpacing,
+  getCollageLayout,
+  type CollageSlot,
+} from "./layouts";
 
 const CollageItem = ({
   item,
   index,
   showTitle,
   shouldPositionTitleBelowCover,
+  slot,
 }: {
   item: MusicCollageItem;
   index: number;
   showTitle: boolean;
   shouldPositionTitleBelowCover: boolean;
+  slot: CollageSlot;
 }) => {
   const [, setEditingTitleFor] = useSelectedMusicCollageEditingTitleFor();
   const [, setAddingCoverTo] = useSelectedMusicCollageAddingCoverTo();
@@ -48,8 +56,7 @@ const CollageItem = ({
   const isDownloading = useIsDownloading();
   const itemRef = useRef<HTMLDivElement>(null);
 
-  const columns = chart?.type === "musicCollage" ? chart.options.columns : 1;
-  const position = `row ${Math.floor(index / columns) + 1}, column ${(index % columns) + 1}`;
+  const position = `row ${slot.row + 1}, column ${slot.column + 1}`;
 
   const {
     isDragging,
@@ -104,6 +111,11 @@ const CollageItem = ({
   return (
     <div
       className="group relative flex flex-col gap-1 z-0"
+      style={{
+        gridRow: `${slot.row + 1} / span ${slot.rowSpan}`,
+        gridColumn: `${slot.column + 1} / span ${slot.columnSpan}`,
+        minWidth: 0,
+      }}
       onFocus={(event) => {
         event.stopPropagation();
         setIsFocusWithinItem(true);
@@ -131,12 +143,17 @@ const CollageItem = ({
       </div>
       <div
         className={classNames(
-          "relative h-40 w-40 select-none bg-white",
+          "relative w-full shrink-0 select-none bg-white",
           isOver && "ring-2 ring-blue-700",
           isDragging && "opacity-40",
         )}
         ref={setNodeRef}
-        style={dragStyle}
+        style={{
+          ...dragStyle,
+          height:
+            160 * slot.rowSpan +
+            collageSpacing[chart.options.gap] * (slot.rowSpan - 1),
+        }}
         {...attributes}
         {...listeners}
         data-collage-cell={index}
@@ -186,7 +203,7 @@ const CollageItem = ({
       {showTitle &&
         shouldPositionTitleBelowCover &&
         item.title &&
-        !isDragging && <div>{item.title}</div>}
+        !isDragging && <div className="break-words">{item.title}</div>}
     </div>
   );
 };
@@ -263,8 +280,7 @@ const MusicCollage = () => {
     transparent: undefined,
   }[collage.backgroundType];
 
-  const rows = collage.rows;
-  const columns = collage.columns;
+  const { rows, columns, slots } = getCollageLayout(collage);
 
   const hasAnyTitle = collage.items.some(
     (item: MusicCollageItem) => !!item.title,
@@ -272,7 +288,8 @@ const MusicCollage = () => {
 
   const shouldPositionTitlesBelowCover = collage.positionTitlesBelowCover;
 
-  const visibleItems = collage.items.slice(0, rows * columns);
+  const visibleItems = collage.items.slice(0, slots.length);
+  const visibleSlots = slots.slice(0, visibleItems.length);
 
   const showTitlesColumn =
     collage.showTitles && hasAnyTitle && !shouldPositionTitlesBelowCover;
@@ -298,7 +315,7 @@ const MusicCollage = () => {
         {collage.showChartTitle && <div>{selectedChart.title}</div>}
         <div className={classNames("flex", padding(), "p-0")}>
           <div
-            className={classNames("grid w-min", gap())}
+            className={classNames("grid items-start", gap())}
             onKeyDown={(event) => {
               if (
                 active ||
@@ -312,25 +329,13 @@ const MusicCollage = () => {
                 return;
 
               const index = Number(event.target.dataset.collageCell);
-              const row = Math.floor(index / columns);
-              const column = index % columns;
-              let destination = index;
-              switch (event.key) {
-                case "ArrowLeft":
-                  if (column > 0) destination--;
-                  break;
-                case "ArrowRight":
-                  if (column < columns - 1) destination++;
-                  break;
-                case "ArrowUp":
-                  if (row > 0) destination -= columns;
-                  break;
-                case "ArrowDown":
-                  if (row < rows - 1) destination += columns;
-                  break;
-                default:
-                  return;
-              }
+              if (
+                !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(
+                  event.key,
+                )
+              )
+                return;
+              const destination = adjacentSlot(visibleSlots, index, event.key);
 
               event.preventDefault();
               const cell = event.currentTarget.querySelector<HTMLElement>(
@@ -344,8 +349,8 @@ const MusicCollage = () => {
               });
             }}
             style={{
-              gridTemplateColumns: `repeat(${columns}, auto)`,
-              gridTemplateRows: `repeat(${rows}, auto)`,
+              gridTemplateColumns: `repeat(${columns}, 160px)`,
+              gridTemplateRows: `repeat(${rows}, minmax(160px, auto))`,
             }}
           >
             {visibleItems.map((item, index) => (
@@ -353,13 +358,19 @@ const MusicCollage = () => {
                 item={item}
                 key={item.id}
                 index={index}
+                slot={slots[index]!}
                 showTitle={collage.showTitles}
                 shouldPositionTitleBelowCover={shouldPositionTitlesBelowCover}
               />
             ))}
           </div>
           {showTitlesColumn ? (
-            <div className="flex flex-col gap-1">
+            <div
+              className="flex flex-col"
+              style={{
+                gap: collage.groupTitles ? collageSpacing[collage.gap] : 4,
+              }}
+            >
               {Array(rows)
                 .fill(0)
                 .map((_, row) => {
@@ -367,16 +378,12 @@ const MusicCollage = () => {
                     <div
                       key={row}
                       className={classNames(
-                        "h-40",
+                        "min-h-40",
                         !collage.groupTitles && "contents",
                       )}
                     >
                       {visibleItems.map((item, index) => {
-                        const rowStart = row * columns;
-                        if (index < rowStart) return null;
-
-                        const rowEnd = rowStart + columns;
-                        if (index >= rowEnd) return null;
+                        if (slots[index]?.row !== row) return null;
 
                         if (!item.title) return null;
 

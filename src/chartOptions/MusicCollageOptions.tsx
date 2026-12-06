@@ -26,18 +26,23 @@ import {
 import { storeImageToDB } from "../stores/imageDB";
 import classNames from "../utils/classNames";
 import { SliderOption } from "./SliderOption";
+import CollageLayoutOptions from "./CollageLayoutOptions";
+import { getCollageMinimumSize } from "../musicCollage/layouts";
 
 function RowsOption() {
   const rows = useSelectedMusicCollageProperty("rows");
+  const minimum = getCollageMinimumSize(
+    useSelectedMusicCollageProperty("layout"),
+  );
 
   return (
     <SliderOption
       label="Rows"
-      value={rows}
+      value={Math.max(rows, minimum)}
       onChange={(value) => {
         setSelectedMusicCollageProperty("rows", value);
       }}
-      min={1}
+      min={minimum}
       max={10}
     />
   );
@@ -45,15 +50,18 @@ function RowsOption() {
 
 function ColumnsOption() {
   const columns = useSelectedMusicCollageProperty("columns");
+  const minimum = getCollageMinimumSize(
+    useSelectedMusicCollageProperty("layout"),
+  );
 
   return (
     <SliderOption
       label="Columns"
-      value={columns}
+      value={Math.max(columns, minimum)}
       onChange={(value) => {
         setSelectedMusicCollageProperty("columns", value);
       }}
-      min={1}
+      min={minimum}
       max={10}
     />
   );
@@ -124,7 +132,7 @@ function PaddingOption() {
         onChange={(value) => {
           setSelectedMusicCollageProperty(
             "padding",
-            value as MusicCollageSpacing
+            value as MusicCollageSpacing,
           );
         }}
       />
@@ -135,7 +143,7 @@ function PaddingOption() {
 function AlbumTitleOptions() {
   const showTitles = useSelectedMusicCollageProperty("showTitles");
   const positionTitlesBelowCover = useSelectedMusicCollageProperty(
-    "positionTitlesBelowCover"
+    "positionTitlesBelowCover",
   );
   const allowEditingTitles =
     useSelectedMusicCollageProperty("allowEditingTitles");
@@ -157,14 +165,14 @@ function AlbumTitleOptions() {
         <Toggle
           className={classNames(
             "flex items-center gap-3",
-            !showTitles && "cursor-not-allowed text-gray-500"
+            !showTitles && "cursor-not-allowed text-gray-500",
           )}
           isDisabled={!showTitles}
           isSelected={positionTitlesBelowCover}
           onChange={(checked) => {
             setSelectedMusicCollageProperty(
               "positionTitlesBelowCover",
-              checked
+              checked,
             );
           }}
         >
@@ -173,7 +181,7 @@ function AlbumTitleOptions() {
         <Toggle
           className={classNames(
             "flex items-center gap-3",
-            !showTitles && "cursor-not-allowed text-gray-500"
+            !showTitles && "cursor-not-allowed text-gray-500",
           )}
           isDisabled={!showTitles}
           isSelected={allowEditingTitles}
@@ -187,7 +195,7 @@ function AlbumTitleOptions() {
           className={classNames(
             "flex items-center gap-3",
             (!showTitles || positionTitlesBelowCover) &&
-              "cursor-not-allowed text-gray-500"
+              "cursor-not-allowed text-gray-500",
           )}
           isDisabled={!showTitles || positionTitlesBelowCover}
           isSelected={groupTitles}
@@ -208,8 +216,12 @@ function BackgroundOption() {
 
   if (!isMusicCollageChart(chart)) return null;
 
-  const { backgroundColor, backgroundImage, backgroundImageId, backgroundType } =
-    chart.options;
+  const {
+    backgroundColor,
+    backgroundImage,
+    backgroundImageId,
+    backgroundType,
+  } = chart.options;
   const imageSource = getMusicCollageBackgroundImageSource(chart.options);
 
   const uploadBackgroundImage = async (file: File) => {
@@ -253,7 +265,7 @@ function BackgroundOption() {
         onChange={(value) => {
           setSelectedMusicCollageProperty(
             "backgroundType",
-            value as MusicCollage["backgroundType"]
+            value as MusicCollage["backgroundType"],
           );
         }}
       />
@@ -267,7 +279,7 @@ function BackgroundOption() {
             onChange={(event) => {
               setSelectedMusicCollageProperty(
                 "backgroundColor",
-                event.currentTarget.value
+                event.currentTarget.value,
               );
             }}
           />
@@ -294,7 +306,7 @@ function BackgroundOption() {
             onChange={(value) => {
               setSelectedMusicCollageProperty(
                 "backgroundImageSource",
-                value as MusicCollage["backgroundImageSource"]
+                value as MusicCollage["backgroundImageSource"],
               );
             }}
           />
@@ -307,7 +319,7 @@ function BackgroundOption() {
               onChange={(event) => {
                 setSelectedMusicCollageProperty(
                   "backgroundImage",
-                  event.currentTarget.value
+                  event.currentTarget.value,
                 );
               }}
             />
@@ -354,7 +366,7 @@ function FontOption() {
         setValue={(value) =>
           setSelectedMusicCollageProperty(
             "fontStyle",
-            value as MusicCollageFontStyle
+            value as MusicCollageFontStyle,
           )
         }
         options={[
@@ -384,7 +396,7 @@ function FontOption() {
           onChange={(event) => {
             setSelectedMusicCollageProperty(
               "fontFamily",
-              event.currentTarget.value
+              event.currentTarget.value,
             );
           }}
         />
@@ -408,7 +420,7 @@ function ForegroundColorOption() {
           onChange={(event) => {
             setSelectedMusicCollageProperty(
               "foregroundColor",
-              event.currentTarget.value
+              event.currentTarget.value,
             );
           }}
         />
@@ -476,10 +488,21 @@ function ImageRenderingOptions() {
 }
 
 function MusicCollageOptions() {
+  const chart = useSelectedChart();
+  const isCustom =
+    isMusicCollageChart(chart) &&
+    chart.options.customLayouts?.some(
+      (layout) => layout.id === chart.options.layout,
+    );
   return (
     <>
-      <RowsOption />
-      <ColumnsOption />
+      <CollageLayoutOptions key={chart?.id} />
+      {!isCustom && (
+        <>
+          <RowsOption />
+          <ColumnsOption />
+        </>
+      )}
       <GapOption />
       <PaddingOption />
       <ChartTitleOption />

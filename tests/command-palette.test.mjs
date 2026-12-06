@@ -48,7 +48,7 @@ test("generic command UI groups and runs chart commands with the keyboard", asyn
     await search(page).evaluate((input) => document.activeElement === input),
     true,
   );
-  assert.equal(await commands(page).count(), 23);
+  assert.equal(await commands(page).count(), 24);
   await search(page).fill("  TIER  ");
   await page
     .getByRole("menuitem", { name: "Switch to Favorite artists", exact: true })
@@ -331,7 +331,7 @@ test("collage commands follow the selected chart type", async (t) => {
     name: "Collage options",
     exact: true,
   });
-  assert.equal(await group.getByRole("menuitem").count(), 16);
+  assert.equal(await group.getByRole("menuitem").count(), 17);
   await page
     .getByRole("menuitem", { name: "Switch to Favorite artists", exact: true })
     .click();
@@ -343,7 +343,7 @@ test("collage commands follow the selected chart type", async (t) => {
     .click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await openPalette(page);
-  assert.equal(await group.getByRole("menuitem").count(), 16);
+  assert.equal(await group.getByRole("menuitem").count(), 17);
   assert.match(
     await collageCommand(page, "Toggle chart title").innerText(),
     /Off/,

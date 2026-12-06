@@ -44,6 +44,13 @@ async function openSettings(t) {
     );
     localStorage.setItem("unrelated-data", "keep me");
     localStorage.setItem(
+      "collage-layout-preferences",
+      JSON.stringify({
+        version: 0,
+        state: { favouriteIds: ["mosaic"], defaultLayout: { id: "mosaic" } },
+      }),
+    );
+    localStorage.setItem(
       "charts",
       JSON.stringify({
         version: 2,
@@ -83,7 +90,12 @@ async function openSettings(t) {
         tx.onerror = () => reject(tx.error);
       };
     });
-    return ["charts", "recents", "settings"].reduce(
+    return [
+      "charts",
+      "recents",
+      "settings",
+      "collage-layout-preferences",
+    ].reduce(
       (bytes, key) =>
         bytes + (key.length + localStorage.getItem(key).length) * 2,
       (key.length + value.length) * 2,
@@ -105,6 +117,7 @@ async function savedData(page) {
     charts: localStorage.getItem("charts"),
     recents: localStorage.getItem("recents"),
     settings: localStorage.getItem("settings"),
+    layoutPreferences: localStorage.getItem("collage-layout-preferences"),
     unrelated: localStorage.getItem("unrelated-data"),
     imageCount: await new Promise((resolve, reject) => {
       const request = indexedDB.open("image-db", 1);
@@ -241,6 +254,7 @@ test("confirmed clearing removes Topchart data and reloads, preserving unrelated
     charts: null,
     recents: null,
     settings: null,
+    layoutPreferences: null,
     unrelated: "keep me",
     imageCount: 0,
   });

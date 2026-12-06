@@ -1,4 +1,5 @@
 import type { Chart } from "../stores/charts";
+import { adjacentSlot, getCollageLayout } from "../musicCollage/layouts";
 
 export type KeyboardDestination = {
   id: string;
@@ -16,12 +17,6 @@ function getDropRows(chart: Chart, sourceId: string): string[][] {
       return ids;
     });
   }
-  if (chart.type === "musicCollage") {
-    const { rows, columns, items } = chart.options;
-    return Array.from({ length: rows }, (_, row) =>
-      items.slice(row * columns, (row + 1) * columns).map((item) => item.id)
-    );
-  }
   return [];
 }
 
@@ -29,8 +24,23 @@ export function nextKeyboardDestination(
   chart: Chart,
   sourceId: string,
   current: KeyboardDestination | null,
-  key: string
+  key: string,
 ): KeyboardDestination | null {
+  if (chart.type === "musicCollage") {
+    const items = chart.options.items.slice(
+      0,
+      getCollageLayout(chart.options).slots.length,
+    );
+    const slots = getCollageLayout(chart.options).slots.slice(0, items.length);
+    const index = items.findIndex(
+      (item) => item.id === (current?.id ?? sourceId),
+    );
+    const destination = index < 0 ? 0 : adjacentSlot(slots, index, key);
+    const item = items[destination];
+    return item
+      ? { id: item.id, preferredColumn: slots[destination]!.column }
+      : null;
+  }
   const rows = getDropRows(chart, sourceId);
   const currentId = current?.id ?? sourceId;
   const row = rows.findIndex((ids) => ids.includes(currentId));
