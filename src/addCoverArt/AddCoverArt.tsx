@@ -16,9 +16,12 @@ const TabButton = (props: {
 }) => (
   <button
     className={classNames(
-      "flex-grow py-2.5 text-sm uppercase transition-colors hover:bg-blue-50 dark:hover:bg-slate-500",
-      props.selected && "bg-blue-50 text-blue-700 font-semibold dark:bg-slate-600 dark:text-white",
+      "relative h-9 flex-1 border-b border-l border-l-slate-200 px-2 text-xs transition-colors first:border-l-0 focus-visible:z-10 focus-visible:-outline-offset-2 dark:border-l-slate-600/60",
+      props.selected
+        ? "border-b-white bg-white text-slate-800 dark:border-b-gray-800 dark:bg-gray-800 dark:text-slate-100"
+        : "border-b-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-800 dark:border-b-slate-600/60 dark:bg-slate-700/50 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-slate-100",
     )}
+    aria-pressed={props.selected}
     onClick={props.onClick}
   >
     {props.children}
@@ -37,8 +40,8 @@ const AddCoverArt = ({ onPick }: CoverPickerProps) => {
   const setCurrentTab = onPick ? setPickerTab : setCoverArtTab;
 
   return (
-    <div className="flex h-full min-h-0 flex-col dark:text-white">
-      <div className="flex border-b divide-x divide-slate-200 border-slate-200 dark:divide-slate-600 dark:border-slate-600">
+    <div className="flex h-full min-h-0 flex-col bg-white dark:bg-gray-800 dark:text-white">
+      <div className="flex shrink-0 border-t border-slate-200 dark:border-slate-600/60">
         <TabButton
           onClick={() => setCurrentTab("Search")}
           selected={currentTab === "Search"}

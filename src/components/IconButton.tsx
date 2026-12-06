@@ -32,10 +32,7 @@ const IconButton = forwardRef(function IconButton(
     <Button
       aria-label={label}
       className={classNames(
-        "peer flex select-none items-center gap-2 rounded border p-1.5 transition-colors",
-        disabled
-          ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400 dark:border-gray-500 dark:bg-transparent dark:text-gray-400"
-          : "border-slate-300 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-600 dark:bg-transparent dark:text-white dark:hover:border-slate-600 dark:hover:bg-slate-600 dark:hover:text-white",
+        "ui-button peer flex min-h-8 min-w-8 items-center justify-center gap-2 p-1.5",
         className
       )}
       isDisabled={disabled}

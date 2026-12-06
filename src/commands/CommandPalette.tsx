@@ -158,7 +158,7 @@ export default function CommandPalette({ groups }: { groups: CommandGroup[] }) {
                     ? `Back to ${parentCommand.label.replace(/…$/, "")}`
                     : "Back to commands"
                 }
-                className="rounded border border-slate-400 px-2 py-1 text-sm hover:bg-slate-200 dark:border-slate-500 dark:hover:bg-slate-700"
+                className="ui-button px-2 py-1 text-sm"
               >
                 ← Back
               </AriaButton>

@@ -62,7 +62,7 @@ const ColorPickerButton = ({
         <Button
           aria-label={label}
           className={classNames(
-            "h-11 w-11 shrink-0 cursor-pointer rounded border border-slate-400 bg-white dark:border-slate-600 dark:bg-transparent p-1 md:h-9 md:w-9",
+            "ui-button h-11 w-11 shrink-0 p-1 md:h-9 md:w-9",
             className,
           )}
         >

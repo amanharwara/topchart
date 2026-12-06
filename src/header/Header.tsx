@@ -132,7 +132,7 @@ const Header = () => {
       </div>
       <div className="flex items-center gap-2">
         <CommandPalette groups={commandGroups} />
-        <Button icon={DownloadIcon} onClick={downloadChart}>
+        <Button variant="primary" icon={DownloadIcon} onClick={downloadChart}>
           Download
         </Button>
         <ImportExportMenu />

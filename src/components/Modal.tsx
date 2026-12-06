@@ -42,7 +42,7 @@ export function Modal({
           <div className="flex w-full items-center border-b border-slate-200 dark:border-slate-600">
             <div className="flex-grow px-3 text-sm font-semibold">{title}</div>
             <Button
-              className="flex items-center border-l border-slate-200 dark:border-slate-600 p-2.5 enabled:hover:bg-slate-100 dark:enabled:hover:bg-slate-600 dark:enabled:hover:text-white disabled:opacity-50"
+              className="ui-button m-1 flex items-center p-1.5"
               onPress={() => setOpen(false)}
               aria-label="Close dialog"
               isDisabled={!isDismissable}

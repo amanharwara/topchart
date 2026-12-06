@@ -57,7 +57,7 @@ export function ToastRegion() {
           {toast.content.type !== "loading" && (
             <Button
               slot="close"
-              className="ml-auto flex-shrink-0 border border-slate-300 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-600 dark:hover:bg-slate-500 rounded"
+              className="ui-button ml-auto flex-shrink-0 p-0.5"
             >
               <CloseIcon className="w-5 h-5" />
             </Button>

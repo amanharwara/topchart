@@ -31,7 +31,7 @@ export function Select({
   return (
     <RacSelect
       className={classNames(
-        "focus-within-ring group/select flex flex-grow overflow-hidden",
+        "group/select flex min-w-0 flex-grow",
         wrapperClassName
       )}
       selectedKey={value}
@@ -42,7 +42,7 @@ export function Select({
     >
       <Button
         className={classNames(
-          "flex flex-grow appearance-none items-center justify-between rounded border border-slate-400 bg-white dark:border-slate-600 dark:bg-gray-800 px-2.5 py-2 text-sm dark:text-white overflow-hidden whitespace-nowrap",
+          "ui-button flex min-w-0 flex-grow appearance-none items-center justify-between gap-2 px-2.5 py-2 text-sm overflow-hidden whitespace-nowrap",
           selectClassName
         )}
       >

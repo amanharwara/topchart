@@ -160,7 +160,7 @@ export default function CollageLayoutSelect({
       onOpenChange={() => setQuery("")}
       className="group/layout-select min-w-0 flex-1"
     >
-      <Button className="flex w-full min-w-0 items-center gap-2 rounded border border-slate-400 bg-white px-2.5 py-2 text-left text-sm dark:border-slate-600 dark:bg-gray-800 dark:text-white">
+      <Button className="ui-button flex w-full min-w-0 items-center gap-2 px-2.5 py-2 text-left text-sm">
         <LayoutPreview
           layout={getCollageLayout(options)}
           className="h-8 w-8 shrink-0 text-slate-500 dark:text-slate-300"

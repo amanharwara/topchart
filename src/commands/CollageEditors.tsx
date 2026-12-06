@@ -27,7 +27,7 @@ import type { CommandEditorProps } from "./types";
 const fieldClass =
   "min-w-0 w-full rounded border border-slate-400 bg-transparent px-3 py-2 text-sm dark:border-slate-500";
 const buttonClass =
-  "rounded border border-slate-400 px-3 py-2 text-sm hover:bg-slate-200 disabled:opacity-50 dark:border-slate-500 dark:hover:bg-slate-700";
+  "ui-button px-3 py-2 text-sm";
 const errorClass = "text-sm text-red-700 dark:text-red-300";
 
 function EditorActions({

@@ -12,7 +12,7 @@ export function RadioButtonGroup({ value, items, onChange, ...props }: Props) {
     <RadioGroup
       value={value}
       onChange={onChange}
-      className="flex divide-x divide-slate-300 rounded border border-slate-300 bg-white dark:divide-slate-600 dark:border-slate-600 dark:bg-transparent"
+      className="flex gap-1 rounded border border-slate-300/70 bg-slate-100/70 p-1 dark:border-slate-500/40 dark:bg-slate-900/20"
       {...props}
     >
       {items.map(({ label, value: itemValue }) => (
@@ -20,8 +20,8 @@ export function RadioButtonGroup({ value, items, onChange, ...props }: Props) {
           value={itemValue}
           key={itemValue}
           className={classNames(
-            "focus-within-ring flex-grow select-none py-1.5 text-center cursor-pointer transition-colors hover:bg-blue-50 dark:hover:bg-slate-700",
-            itemValue === value && "bg-blue-600 text-white hover:bg-blue-700 dark:bg-slate-600 dark:hover:bg-slate-600"
+            "ui-button flex-auto cursor-pointer px-1.5 py-1.5 text-center text-xs",
+            itemValue === value && "ui-button-primary",
           )}
         >
           {label}

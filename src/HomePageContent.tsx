@@ -90,7 +90,7 @@ const ResponsiveContainer = ({
         {children(isMobileScreen ? activeTab : null)}
       </div>
       <section
-        className="md:hidden flex w-full border-t dark:border-slate-800 dark:bg-slate-800 dark:text-white bg-white text-slate-600 border-slate-200 divide-x divide-slate-200 dark:divide-slate-800"
+        className="md:hidden flex w-full gap-2 border-t dark:border-slate-800 dark:bg-slate-800 dark:text-white bg-white p-2 text-slate-600 border-slate-200"
         aria-label="Navigation"
       >
         <button
@@ -99,8 +99,8 @@ const ResponsiveContainer = ({
             setActiveTab("chart");
           }}
           className={classNames(
-            "flex flex-col gap-1 items-center p-3 flex-grow",
-            activeTab === "chart" && "bg-blue-50 text-blue-700 dark:bg-slate-700 dark:text-white"
+            "ui-button flex flex-col gap-1 items-center p-2 flex-1 text-xs",
+            activeTab === "chart" && "ui-button-primary"
           )}
         >
           <ImageIcon className="h-6 w-6" />
@@ -112,8 +112,8 @@ const ResponsiveContainer = ({
             setActiveTab("options");
           }}
           className={classNames(
-            "flex flex-col gap-1 items-center p-3 flex-grow",
-            activeTab === "options" && "bg-blue-50 text-blue-700 dark:bg-slate-700 dark:text-white"
+            "ui-button flex flex-col gap-1 items-center p-2 flex-1 text-xs",
+            activeTab === "options" && "ui-button-primary"
           )}
         >
           <SettingsIcon className="w-6 h-6" />
