@@ -69,7 +69,7 @@ const Home: NextPage = () => {
         <link rel="icon" href="/favicon.ico" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </Head>
-      <div className="flex flex-col overflow-hidden h-full max-h-screen md:max-h-max">
+      <div className="flex flex-col overflow-hidden h-full max-h-screen">
         <QueryClientProvider client={queryClient}>
           <DynamicContent />
         </QueryClientProvider>

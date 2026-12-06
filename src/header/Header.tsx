@@ -18,6 +18,7 @@ import { ImportExportMenu } from "./ImportExportMenu";
 import { MenuTrigger } from "react-aria-components";
 import { Menu, MenuItem } from "../components/Menu";
 import CommandPalette from "../commands/CommandPalette";
+import CurrentChartSelect from "./CurrentChartSelect";
 import { useCommandGroups } from "../commands/useCommandGroups";
 
 function reportIssue() {
@@ -104,7 +105,7 @@ const Header = () => {
     if (!selectedChart) throw new Error("No chart selected");
 
     const chartElement = document.querySelector<HTMLElement>(
-      "[data-chart-preview]"
+      "[data-chart-preview]",
     );
     if (!chartElement) return;
 
@@ -126,11 +127,14 @@ const Header = () => {
   };
 
   return (
-    <header className="flex items-center justify-between bg-white border-b border-slate-200 dark:border-0 dark:bg-slate-800 py-2 px-4">
+    <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] bg-white border-b border-slate-200 dark:border-0 dark:bg-slate-800 py-2 px-4">
       <div className="text-base font-semibold leading-none dark:text-white">
         Topchart
       </div>
-      <div className="flex items-center gap-2">
+      <div className="order-last flex w-full min-w-0 justify-center lg:order-none">
+        <CurrentChartSelect />
+      </div>
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         <CommandPalette groups={commandGroups} />
         <Button variant="primary" icon={DownloadIcon} onClick={downloadChart}>
           Download
