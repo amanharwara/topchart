@@ -32,7 +32,8 @@ body {
 *:focus-visible,
 .focus-within-ring:focus-within,
 .focus-visible,
-.ui-button[data-focus-visible] {
+.ui-button[data-focus-visible],
+.ui-slider-thumb[data-focus-visible] {
   @apply shadow-none outline-none ring-2 ring-blue-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-900;
 }
 
@@ -98,7 +99,46 @@ body {
     box-shadow: none;
   }
 
+  .ui-slider-track {
+    @apply cursor-pointer;
+  }
+
+  .ui-slider-rail {
+    @apply rounded-sm border border-slate-300/70 bg-slate-100 dark:border-slate-400/25 dark:bg-slate-400/10;
+    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.08);
+  }
+
+  .ui-slider-thumb {
+    @apply cursor-grab rounded border border-slate-300 bg-slate-50 text-slate-600 dark:border-slate-500 dark:bg-slate-700 dark:text-slate-200;
+    box-shadow:
+      inset 0 -2px 0 rgb(100 116 139 / 0.1),
+      0 1px 3px rgb(15 23 42 / 0.12);
+  }
+
+  .ui-slider-thumb:hover,
+  .ui-slider-thumb[data-dragging] {
+    @apply border-blue-400 bg-blue-50 text-blue-800 dark:border-blue-300/60 dark:bg-slate-600 dark:text-blue-100;
+  }
+
+  .ui-slider-thumb[data-dragging] {
+    @apply cursor-grabbing;
+    box-shadow: none;
+  }
+
+  .ui-slider-color-thumb {
+    @apply border-2 border-white dark:border-slate-100;
+    box-shadow: 0 0 0 1px rgb(100 116 139 / 0.6);
+  }
+
   @media (prefers-reduced-motion: no-preference) {
+    .ui-slider-thumb {
+      transition:
+        background-color 150ms,
+        border-color 150ms,
+        color 150ms,
+        box-shadow 150ms;
+    }
+
     .ui-button:enabled:active,
     .ui-button[data-pressed]:not([data-disabled]) {
       transform: translateY(1px);

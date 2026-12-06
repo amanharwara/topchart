@@ -102,14 +102,14 @@ const ColorPickerButton = ({
                     <SliderOutput className="tabular-nums" />
                   </div>
                   <SliderTrack
-                    className="relative flex h-11 items-center md:h-4"
+                    className="ui-slider-track relative flex h-11 items-center md:h-7"
                     style={({ defaultStyle }) => ({
                       background: undefined,
                       "--slider-gradient": defaultStyle.background,
                     })}
                   >
-                    <div className="pointer-events-none h-4 w-full rounded-full border border-slate-500 bg-[image:var(--slider-gradient)]" />
-                    <ColorThumb className="top-1/2 h-7 w-7 rounded-full border-2 border-white shadow-[0_0_0_1px_#334155] data-[focus-visible]:ring-2 data-[focus-visible]:ring-blue-500 data-[focus-visible]:ring-offset-1 md:h-5 md:w-5" />
+                    <div className="ui-slider-rail pointer-events-none h-3 w-full bg-[image:var(--slider-gradient)]" />
+                    <ColorThumb className="ui-slider-thumb ui-slider-color-thumb top-1/2 h-7 w-6 md:h-6 md:w-5" />
                   </SliderTrack>
                 </ColorSlider>
               ))}
