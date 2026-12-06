@@ -8,17 +8,15 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useQuery } from "@tanstack/react-query";
-import { MenuTrigger, parseColor } from "react-aria-components";
+import { parseColor } from "react-aria-components";
 import AddCoverArt from "../addCoverArt/AddCoverArt";
 import IconButton from "../components/IconButton";
-import { Menu, MenuItem } from "../components/Menu";
 import { Modal } from "../components/Modal";
 import AddIcon from "../icons/AddIcon";
-import EditIcon from "../icons/EditIcon";
+import TrashIcon from "../icons/TrashIcon";
 import {
   addTierCover,
   Chart,
-  moveTierCover,
   TierRow,
   updateTiers,
   useIsDownloading,
@@ -131,43 +129,18 @@ function TierCover({
         <TierCoverArt image={image} title={item.title} />
       </button>
       {!isDownloading && !isDragging && (
-        <MenuTrigger>
-          <IconButton
-            icon={EditIcon}
-            label={`Options for ${item.title || "cover"}`}
-            className="absolute right-1 top-1 bg-slate-800 text-white dark:bg-slate-800 md:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-          />
-          <Menu>
-            {chart.options.tiers
-              .filter((row) => row.id !== tier.id)
-              .map((row) => (
-                <MenuItem
-                  key={row.id}
-                  onAction={() => {
-                    moveTierCover(chart.id, item.id, row.id);
-                    requestAnimationFrame(() =>
-                      document.getElementById(handleId)?.focus(),
-                    );
-                  }}
-                >
-                  Move to {row.label || "untitled tier"}
-                </MenuItem>
-              ))}
-            <MenuItem
-              onAction={() =>
-                updateTiers(chart.id, (tiers) => {
-                  const row = tiers.find((row) => row.id === tier.id);
-                  if (row)
-                    row.items = row.items.filter(
-                      (cover) => cover.id !== item.id,
-                    );
-                })
-              }
-            >
-              Remove cover
-            </MenuItem>
-          </Menu>
-        </MenuTrigger>
+        <IconButton
+          icon={TrashIcon}
+          label={`Delete ${item.title || "cover"}`}
+          className="absolute right-1 top-1 bg-slate-800 text-white dark:bg-slate-800 md:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+          onClick={() =>
+            updateTiers(chart.id, (tiers) => {
+              const row = tiers.find((row) => row.id === tier.id);
+              if (row)
+                row.items = row.items.filter((cover) => cover.id !== item.id);
+            })
+          }
+        />
       )}
     </div>
   );
