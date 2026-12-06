@@ -33,6 +33,9 @@ async function expectRootFocus(page) {
 }
 
 for (const [label, property, choice, expected] of [
+  ["Set collage layout", "layout", "Featured", "featured"],
+  ["Set collage layout", "layout", "Mosaic", "mosaic"],
+  ["Set collage layout", "layout", "Centerpiece", "centerpiece"],
   ["Set gap", "gap", "Medium", "medium"],
   ["Set padding", "padding", "Large", "large"],
   ["Set image fit", "imageFit", "Stretch to fill", "fill"],
@@ -70,6 +73,24 @@ for (const [label, property, choice, expected] of [
     assert.equal((await collageOptions(page))[property], expected);
   });
 }
+
+test("Mosaic dimension editors enforce the same minimum as the sidebar", async (t) => {
+  const page = await openEditor(browser, t);
+  await page.getByRole("button", { name: /Collage layout$/ }).click();
+  await page.getByRole("option", { name: "Mosaic", exact: true }).click();
+  await enterCommand(page, "Set rows");
+  const dialog = page.getByRole("dialog", { name: "Set rows", exact: true });
+  const input = dialog.getByRole("textbox", { name: "Rows", exact: true });
+  assert.equal(await input.inputValue(), "4");
+  await input.fill("3");
+  await dialog.getByRole("button", { name: "Apply", exact: true }).click();
+  assert.equal(await dialog.isVisible(), true);
+  assert.equal((await collageOptions(page)).rows, 4);
+  await input.fill("6");
+  await input.press("Enter");
+  await expectRootFocus(page);
+  assert.equal((await collageOptions(page)).rows, 6);
+});
 
 for (const label of ["Rows", "Columns"]) {
   test(`${label} supports typed values, validates bounds, and cancels drafts`, async (t) => {

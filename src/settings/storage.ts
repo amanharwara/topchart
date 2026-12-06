@@ -1,6 +1,12 @@
 import { clearImagesFromDB, getImageStorageUsage } from "../stores/imageDB";
+import { collageLayoutPreferencesKey } from "../stores/collageLayoutPreferences";
 
-const storageKeys = ["charts", "recents", "settings"] as const;
+const storageKeys = [
+  "charts",
+  "recents",
+  "settings",
+  collageLayoutPreferencesKey,
+] as const;
 
 export async function getStorageUsage() {
   try {

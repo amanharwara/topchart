@@ -4,6 +4,8 @@ import { useShallow } from "zustand/react/shallow";
 import { nanoid } from "nanoid";
 import { produce } from "immer";
 import { z } from "zod";
+import { CustomCollageLayoutParser } from "../musicCollage/layouts";
+import { applyDefaultCollageLayout } from "./collageLayoutPreferences";
 
 const MusicCollageSpacingParser = z.union([
   z.literal("none"),
@@ -47,6 +49,8 @@ const MusicCollageDimensionParser = z.number().min(1).max(10);
 const MusicCollageParser = z.object({
   rows: MusicCollageDimensionParser,
   columns: MusicCollageDimensionParser,
+  layout: z.string().default("grid"),
+  customLayouts: z.array(CustomCollageLayoutParser).max(50).default([]),
   gap: MusicCollageSpacingParser,
   padding: MusicCollageSpacingParser,
   items: z.array(MusicCollageItemParser),
@@ -69,7 +73,8 @@ export type MusicCollage = z.infer<typeof MusicCollageParser>;
 
 export function getMusicCollageBackgroundImageSource(collage: MusicCollage) {
   return (
-    collage.backgroundImageSource ?? (collage.backgroundImageId ? "upload" : "url")
+    collage.backgroundImageSource ??
+    (collage.backgroundImageId ? "upload" : "url")
   );
 }
 
@@ -108,10 +113,7 @@ const TierListParser = z.object({
 });
 
 export type ChartType =
-  | "musicCollage"
-  | "lastfm-top-5"
-  | "lastfm-collage"
-  | "tier-list";
+  "musicCollage" | "lastfm-top-5" | "lastfm-collage" | "tier-list";
 
 function isRetiredChartType(type: unknown) {
   return type === "spotify-artists" || type === "spotify-tracks";
@@ -151,29 +153,34 @@ export type ChartWithoutId = Omit<Chart, "id">;
 const MaxNumberOfRows = 10;
 const MaxNumberOfColumns = 10;
 
-const getMusicCollageDefaultOptions = (): MusicCollage => ({
-  rows: 3,
-  columns: 3,
-  gap: "small",
-  padding: "small",
-  items: new Array(MaxNumberOfRows * MaxNumberOfColumns).fill(null).map(() => ({
-    id: nanoid(),
-    title: "",
-    image: null,
-  })),
-  showChartTitle: false,
-  backgroundType: "color",
-  backgroundColor: "#000000",
-  backgroundImage: "",
-  fontStyle: "sans",
-  fontFamily: "Inter",
-  foregroundColor: "#FFFFFF",
-  showTitles: false,
-  positionTitlesBelowCover: false,
-  allowEditingTitles: false,
-  groupTitles: true,
-  imageFit: "cover",
-});
+const getMusicCollageDefaultOptions = (): MusicCollage =>
+  applyDefaultCollageLayout({
+    rows: 3,
+    columns: 3,
+    layout: "grid",
+    customLayouts: [],
+    gap: "small",
+    padding: "small",
+    items: new Array(MaxNumberOfRows * MaxNumberOfColumns)
+      .fill(null)
+      .map(() => ({
+        id: nanoid(),
+        title: "",
+        image: null,
+      })),
+    showChartTitle: false,
+    backgroundType: "color",
+    backgroundColor: "#000000",
+    backgroundImage: "",
+    fontStyle: "sans",
+    fontFamily: "Inter",
+    foregroundColor: "#FFFFFF",
+    showTitles: false,
+    positionTitlesBelowCover: false,
+    allowEditingTitles: false,
+    groupTitles: true,
+    imageFit: "cover",
+  });
 
 export const DiscriminatedChartOptionsParser = z.preprocess((chart) => {
   if (
@@ -379,7 +386,10 @@ const useChartStore = create<ChartStore>()(
         const state = persisted as ChartStore;
         state.charts = state.charts.map((chart) => {
           if (isRetiredChartType(chart.type)) {
-            return getNewChartWithDefaults({ id: chart.id, title: chart.title });
+            return getNewChartWithDefaults({
+              id: chart.id,
+              title: chart.title,
+            });
           }
           // Older imports could contain a tier-list placeholder with empty options.
           if (chart.type === "tier-list" && !chart.options.tiers) {

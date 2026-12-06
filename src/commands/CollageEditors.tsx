@@ -49,12 +49,14 @@ function EditorActions({
 export function NumberEditor({
   label,
   value,
+  minimum = 1,
   onSave,
   onApply,
   onCancel,
 }: CommandEditorProps & {
   label: string;
   value: number;
+  minimum?: number;
   onSave: (value: number) => void;
 }) {
   return (
@@ -62,7 +64,7 @@ export function NumberEditor({
       onSubmit={(event) => {
         event.preventDefault();
         const next = Number(new FormData(event.currentTarget).get("value"));
-        if (!Number.isInteger(next) || next < 1 || next > 10) return;
+        if (!Number.isInteger(next) || next < minimum || next > 10) return;
         onSave(next);
         onApply(`${label} set to ${next}.`);
       }}
@@ -70,7 +72,7 @@ export function NumberEditor({
       <NumberField
         name="value"
         defaultValue={value}
-        minValue={1}
+        minValue={minimum}
         maxValue={10}
         step={1}
         commitBehavior="validate"
@@ -90,7 +92,7 @@ export function NumberEditor({
           slot="description"
           className="mt-2 block text-xs text-slate-600 dark:text-slate-400"
         >
-          Enter a whole number from 1 to 10.
+          Enter a whole number from {minimum} to 10.
         </Text>
         <FieldError className={errorClass} />
       </NumberField>

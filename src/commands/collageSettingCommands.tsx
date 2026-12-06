@@ -7,6 +7,13 @@ import {
   NumberEditor,
 } from "./CollageEditors";
 import type { Command, CommandChoice } from "./types";
+import {
+  applyCollageLayout,
+  collagePresets,
+  getCollageLayout,
+  getCollageMinimumSize,
+  getCollagePresetId,
+} from "../musicCollage/layouts";
 
 type ChoiceProperty =
   "gap" | "padding" | "imageFit" | "backgroundType" | "fontStyle";
@@ -15,6 +22,8 @@ export function getCollageSettingCommands(
   chartId: string,
   options: MusicCollage,
 ): Command[] {
+  const layoutId = getCollagePresetId(options.layout);
+  const layout = getCollageLayout(options);
   const id = (property: string) => `collage:${chartId}:set-${property}`;
   const info = (property: string, label: string, badge: string) => ({
     id: id(property),
@@ -60,25 +69,59 @@ export function getCollageSettingCommands(
   ] as const;
 
   return [
-    ...(["rows", "columns"] as const).map((property): Command => {
-      const label = property === "rows" ? "Rows" : "Columns";
-      return {
-        ...info(
-          property,
-          `Set ${label.toLowerCase()}…`,
-          String(options[property]),
+    {
+      ...info(
+        "layout",
+        "Set collage layout…",
+        collagePresets.find((preset) => preset.value === layoutId)?.label ??
+          options.customLayouts?.find((layout) => layout.id === options.layout)
+            ?.name ??
+          "Grid",
+      ),
+      kind: "choice",
+      value: layoutId,
+      choices: [
+        ...collagePresets.map((preset) => ({
+          id: preset.value,
+          label: preset.label,
+        })),
+        ...(options.customLayouts ?? []).map((layout) => ({
+          id: layout.id,
+          label: layout.name,
+        })),
+      ],
+      onChange: (id) =>
+        updateMusicCollageOptions(chartId, (collage) =>
+          applyCollageLayout(collage, id),
         ),
-        kind: "editor",
-        renderEditor: (props) => (
-          <NumberEditor
-            {...props}
-            label={label}
-            value={options[property]}
-            onSave={(value) => update(property, value)}
-          />
-        ),
-      };
-    }),
+    },
+    ...(["rows", "columns"] as const)
+      .filter(
+        () =>
+          !options.customLayouts?.some(
+            (layout) => layout.id === options.layout,
+          ),
+      )
+      .map((property): Command => {
+        const label = property === "rows" ? "Rows" : "Columns";
+        return {
+          ...info(
+            property,
+            `Set ${label.toLowerCase()}…`,
+            String(layout[property]),
+          ),
+          kind: "editor",
+          renderEditor: (props) => (
+            <NumberEditor
+              {...props}
+              label={label}
+              value={layout[property]}
+              minimum={getCollageMinimumSize(options.layout)}
+              onSave={(value) => update(property, value)}
+            />
+          ),
+        };
+      }),
     choice("gap", "Set gap…", [...spacing], "small"),
     choice("padding", "Set padding…", [...spacing], "small"),
     choice(

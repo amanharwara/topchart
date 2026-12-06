@@ -250,7 +250,10 @@ for (const [description, rows, columns, from, keys, to] of [
       true,
     );
     assert.deepEqual(await savedOptions(page), before);
-    assert.equal(await page.locator('[aria-pressed="true"]').count(), 0);
+    assert.equal(
+      await page.locator('#music-collage [aria-pressed="true"]').count(),
+      0,
+    );
     const box = await cells.nth(to).boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= 390);
     assert.ok(box.y >= 0 && box.y + box.height <= 700);
