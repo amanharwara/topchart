@@ -362,25 +362,6 @@ export default function CollageLayoutOptions() {
           onCreateLayout={openCreator}
           isCreateDisabled={isCreateDisabled}
         />
-        <Tooltip
-          content={isFavourite ? "Remove from favourites" : "Add to favourites"}
-        >
-          <ToggleButton
-            aria-label={`Favourite ${label}`}
-            isSelected={isFavourite}
-            onChange={() => {
-              toggleFavourite(active);
-              setAnnouncement(
-                `${label} ${isFavourite ? "removed from" : "added to"} favourites.`,
-              );
-            }}
-            className="flex shrink-0 items-center justify-center rounded border border-slate-400 bg-white px-3 text-slate-500 data-[selected]:text-amber-600 dark:border-slate-600 dark:bg-gray-800 dark:text-slate-300 dark:data-[selected]:text-amber-400"
-          >
-            <StarIcon
-              className={`h-5 w-5 ${isFavourite ? "fill-current" : ""}`}
-            />
-          </ToggleButton>
-        </Tooltip>
       </div>
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
@@ -393,18 +374,39 @@ export default function CollageLayoutOptions() {
         {` · ${layout.slots.length} cover slots`}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button
-          aria-label={`Set ${label} as default layout`}
-          isDisabled={isDefault}
-          onClick={() => {
-            setDefaultLayout(active, custom);
-            setAnnouncement(
-              `${label} is now the default layout for new collage charts.`,
-            );
-          }}
-        >
-          {isDefault ? "Default layout" : "Set as default"}
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            aria-label={`Set ${label} as default layout`}
+            isDisabled={isDefault}
+            onClick={() => {
+              setDefaultLayout(active, custom);
+              setAnnouncement(
+                `${label} is now the default layout for new collage charts.`,
+              );
+            }}
+          >
+            {isDefault ? "Default layout" : "Set as default"}
+          </Button>
+          <Tooltip
+            content={isFavourite ? "Remove from favourites" : "Add to favourites"}
+          >
+            <ToggleButton
+              aria-label={`Favourite ${label}`}
+              isSelected={isFavourite}
+              onChange={() => {
+                toggleFavourite(active);
+                setAnnouncement(
+                  `${label} ${isFavourite ? "removed from" : "added to"} favourites.`,
+                );
+              }}
+              className="flex shrink-0 items-center justify-center rounded border border-slate-400 bg-white px-3 text-slate-500 data-[selected]:text-amber-600 dark:border-slate-600 dark:bg-gray-800 dark:text-slate-300 dark:data-[selected]:text-amber-400"
+            >
+              <StarIcon
+                className={`h-5 w-5 ${isFavourite ? "fill-current" : ""}`}
+              />
+            </ToggleButton>
+          </Tooltip>
+        </div>
         <Button isDisabled={isCreateDisabled} onClick={openCreator}>
           Create layout
         </Button>
